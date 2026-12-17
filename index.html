@@ -128,7 +128,12 @@ body{
 .scanner.flash video{filter:brightness(2.4)}
 .scanner.achou .aviso-foto,.scanner.digitando .aviso-foto{display:none}
 #tela-backup.ativo{align-items:flex-start}
-.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+#nova-senha[hidden]{display:none}
+#nova-senha{display:grid;gap:14px}
+.envio{margin:0;padding:10px 12px;border-radius:10px;background:#e6f4ea;color:#14532d;font-weight:600}
+.envio.espera{background:#fff1dc;color:#7a3e00}
+.btn-backup.espera{background:#b45309}
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
 .resumo div{border:2px solid #e3e3ec;border-radius:10px;padding:8px 6px;text-align:center}
 .resumo b{display:block;font-size:1.5rem;color:var(--navy)}
 .resumo small{color:#555;font-size:.85rem}
@@ -321,7 +326,7 @@ body{
   <div class="moldura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <button type="button" class="fechar" id="btn-fechar">Voltar</button>
   <button type="button" class="btn-manual" id="btn-manual">Digitar número</button>
-  <button type="button" class="btn-backup" id="btn-backup">Backup do dia</button>
+  <button type="button" class="btn-backup" id="btn-backup">Registros de hoje</button>
   <button type="button" class="btn-foto" id="btn-foto">Tirar foto</button>
   <input type="file" id="in-foto" accept="image/*" capture="environment" hidden>
   <div class="aviso-foto" id="aviso-foto" role="status" aria-live="polite" hidden></div>
@@ -355,17 +360,42 @@ body{
     </div>
     <div class="campo">
       <label for="senha">Senha</label>
-      <input id="senha" name="senha" type="password" inputmode="numeric" required>
+      <input id="senha" name="senha" type="password" required>
+    </div>
+    <div id="nova-senha" hidden>
+      <p class="sub">Primeiro acesso: crie a senha definitiva do ADM.</p>
+      <div class="campo">
+        <label for="senha-n1">Nova senha (6 caracteres ou mais)</label>
+        <input id="senha-n1" type="password" autocomplete="new-password">
+      </div>
+      <div class="campo">
+        <label for="senha-n2">Repita a nova senha</label>
+        <input id="senha-n2" type="password" autocomplete="new-password">
+      </div>
     </div>
     <p class="erro" id="erro-login" role="alert"></p>
-    <button type="submit" class="btn btn-adm">Entrar</button>
+    <button type="submit" class="btn btn-adm" id="btn-entrar">Entrar</button>
     <button type="button" class="btn btn-sec" id="btn-login-voltar">Voltar</button>
   </form>
 </section>
-<section class="tela" id="tela-backup" aria-label="Backup do Vigia">
+<section class="tela" id="tela-nome" aria-label="Identificação do Vigia">
+  <form class="caixa" id="form-nome" autocomplete="off" novalidate>
+    <h1>Quem está no posto?</h1>
+    <p class="sub">Seu nome aparece para o ADM em cada refeição registrada.</p>
+    <div class="campo">
+      <label for="nm-nome">Seu nome / posto</label>
+      <input id="nm-nome" type="text" maxlength="60" placeholder="Ex.: João — Refeitório">
+    </div>
+    <p class="erro" id="nm-erro" role="alert"></p>
+    <button type="submit" class="btn btn-adm">Começar</button>
+    <button type="button" class="btn btn-sec" id="nm-voltar">Voltar</button>
+  </form>
+</section>
+<section class="tela" id="tela-backup" aria-label="Registros do Vigia">
   <div class="caixa">
-    <h1>Backup do Vigia</h1>
-    <p class="sub">Envie ao ADM os registros do dia para a contabilização das refeições.</p>
+    <h1>Meus registros</h1>
+    <p class="sub">Cada refeição vai sozinha para o ADM. Não é preciso enviar nada.</p>
+    <p class="envio" id="bk-info" role="status" aria-live="polite"></p>
     <div class="campo">
       <label for="bk-nome">Seu nome / posto</label>
       <input id="bk-nome" type="text" maxlength="60" placeholder="Ex.: João — Refeitório">
@@ -375,14 +405,7 @@ body{
       <input id="bk-dia" type="date">
     </div>
     <div class="resumo" id="bk-resumo"></div>
-    <p class="dica" id="bk-info"></p>
     <div class="regs" id="bk-lista"></div>
-    <p class="dica ct-msg" id="bk-msg" role="status" aria-live="polite"></p>
-    <button type="button" class="btn btn-adm" id="bk-enviar">Enviar ao ADM</button>
-    <button type="button" class="btn btn-vigia" id="bk-copiar">Copiar código</button>
-    <button type="button" class="btn btn-sec" id="bk-baixar">Baixar arquivo</button>
-    <p class="dica" id="gh-info-v"></p>
-    <button type="button" class="btn btn-sec" id="gh-sync-v">Importar tickets</button>
     <button type="button" class="btn btn-sec" id="bk-voltar">Voltar</button>
   </div>
 </section>
@@ -458,14 +481,6 @@ body{
       <h2 style="margin-top:6px" id="mn-lista-titulo">Minutas salvas</h2>
       <div class="lista" id="mn-lista"></div>
     </div>
-    <div class="bloco" id="bloco-github">
-      <h2>Backup no GitHub</h2>
-      <p class="dica">Exporte o <b>tickets.json</b> e coloque no GitHub. Os aparelhos importam o arquivo sozinhos sempre que ele for atualizado.</p>
-      <button type="button" class="btn btn-adm" id="gh-baixar">Exportar tickets</button>
-      <button type="button" class="btn btn-sec" id="gh-sync">Importar tickets</button>
-      <p class="dica ct-msg" id="gh-msg" role="status" aria-live="polite"></p>
-      <p class="dica" id="gh-info"></p>
-    </div>
     <div class="bloco" id="bloco-restaurar">
       <h2>Colocar ticket já criado / apagado</h2>
       <p class="dica">Digite o número de um ticket que foi apagado (ou que já existe impresso) para colocá-lo de volta na lista.</p>
@@ -494,17 +509,8 @@ body{
     </div>
     <div class="bloco" id="bloco-contab">
       <h2>Contabilização do dia</h2>
-      <p class="dica">Receba os backups enviados pelos Vigias e veja quem pegou refeição no dia.</p>
-      <div class="campo">
-        <label for="ct-arq">Receber backup (arquivo)</label>
-        <input id="ct-arq" type="file" accept=".json,.txt,application/json,text/plain" multiple>
-      </div>
-      <div class="campo">
-        <label for="ct-cod">Ou cole o código recebido</label>
-        <textarea id="ct-cod" rows="3" spellcheck="false" placeholder="PAREXBKP1:..."></textarea>
-      </div>
-      <button type="button" class="btn btn-sec" id="ct-colar">Importar código</button>
-      <p class="dica ct-msg" id="ct-msg" role="status" aria-live="polite"></p>
+      <p class="dica">As refeições aparecem aqui sozinhas, assim que os Vigias registram.</p>
+      <p class="envio" id="ct-vivo" role="status"></p>
       <div class="campo">
         <label for="ct-dia">Dia da contabilização</label>
         <input id="ct-dia" type="date">
@@ -512,7 +518,7 @@ body{
       <div class="resumo" id="ct-resumo"></div>
       <div class="refs" id="ct-vigias"></div>
       <div class="lista" id="ct-lista"></div>
-      <p class="dica" id="ct-imports"></p>
+      <p class="dica ct-msg" id="ct-msg" role="status" aria-live="polite"></p>
       <button type="button" class="btn btn-adm" id="ct-csv">Exportar planilha (Excel)</button>
     </div>
     <div class="bloco">
@@ -532,6 +538,7 @@ body{
         <button type="button" class="btn btn-adm" id="btn-sel-imprimir" disabled>Imprimir selecionados (0)</button>
       </div>
       <div class="lista" id="lista"></div>
+      <button type="button" class="btn btn-sec" id="tk-copia">Baixar cópia dos tickets</button>
     </div>
   </div>
   <div class="modal" id="modal-ticket" role="dialog" aria-modal="true" aria-label="Ticket">
@@ -611,7 +618,6 @@ body{
   }
 
   function abrir(){
-    autoSyncGithub();
     scanner.classList.remove('achou', 'digitando');
     fMan.reset(); erroMan.textContent = '';
     scanner.classList.add('ativo');
@@ -637,7 +643,22 @@ body{
       });
   }
 
-  document.getElementById('btn-vigia').addEventListener('click', abrir);
+  var telaNome = document.getElementById('tela-nome');
+  document.getElementById('btn-vigia').addEventListener('click', function(){
+    if (lerTxt(KVIG).trim()) { abrir(); return; }
+    document.getElementById('nm-erro').textContent = '';
+    telaNome.classList.add('ativo');
+    document.getElementById('nm-nome').focus();
+  });
+  document.getElementById('form-nome').addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = document.getElementById('nm-nome').value.trim().slice(0, 60);
+    if (!v) { document.getElementById('nm-erro').textContent = 'Informe seu nome ou posto.'; return; }
+    vigiaNome = v; gravarTxt(KVIG, v);
+    telaNome.classList.remove('ativo');
+    abrir();
+  });
+  document.getElementById('nm-voltar').addEventListener('click', function(){ telaNome.classList.remove('ativo'); });
   document.getElementById('btn-fechar').addEventListener('click', fechar);
   document.getElementById('btn-sair').addEventListener('click', fechar);
   document.getElementById('btn-outro').addEventListener('click', function(){ parar(); abrir(); });
@@ -781,6 +802,7 @@ body{
     if (!stream) statusEl.textContent = 'Câmera indisponível. Use "Digitar número".';
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') {
+    telaNome.classList.remove('ativo');
     if (telaBk && telaBk.classList.contains('ativo')) { fecharBackup(); return; }
     fechar(); fecharLogin();
   } });
@@ -793,34 +815,69 @@ body{
   var erroLogin = document.getElementById('erro-login');
   document.getElementById('logo-login').src = document.querySelector('.logo').src;
 
+  var boxNova = document.getElementById('nova-senha'), btnEntrar = document.getElementById('btn-entrar');
+  var inN1 = document.getElementById('senha-n1'), inN2 = document.getElementById('senha-n2');
+  var token = '', trocando = null;
+
+  function limparLogin(){
+    formLogin.reset(); erroLogin.textContent = '';
+    trocando = null; boxNova.hidden = true; btnEntrar.disabled = false; btnEntrar.textContent = 'Entrar';
+    inConta.disabled = inSenha.disabled = false;
+  }
   function abrirLogin(){
-    formLogin.reset();
-    erroLogin.textContent = '';
+    limparLogin();
     telaLogin.classList.add('ativo');
     inConta.focus();
   }
-
   function fecharLogin(){
     telaLogin.classList.remove('ativo');
     telaAdm.classList.remove('ativo');
-    formLogin.reset();
-    erroLogin.textContent = '';
+    limparLogin();
+    if (token) { rpc('alim_adm_sair', { p_token: token }).catch(function(){}); token = ''; }
+  }
+  function entrarAdm(tk){
+    token = tk;
+    limparLogin();
+    telaLogin.classList.remove('ativo');
+    telaAdm.classList.add('ativo');
+    admVersao = 0;
+    puxarAdm().then(migrarAparelho);
+  }
+  function erroDeLogin(e){
+    erroLogin.textContent = e && e.rede ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível entrar. Tente de novo.';
   }
 
   formLogin.addEventListener('submit', function(e){
     e.preventDefault();
-    var conta = inConta.value.trim().toUpperCase();
-    var senha = inSenha.value;
-    if (conta === 'ADM0' && senha === '1234') {
-      erroLogin.textContent = '';
-      formLogin.reset();
-      telaLogin.classList.remove('ativo');
-      telaAdm.classList.add('ativo');
-    } else {
-      erroLogin.textContent = 'Conta ou senha incorretos. Tente de novo.';
-      inSenha.value = '';
-      inSenha.focus();
+    erroLogin.textContent = '';
+    if (trocando) {
+      var n = inN1.value, tr = trocando;
+      if (n.length < 6) { erroLogin.textContent = 'A nova senha precisa de 6 caracteres ou mais.'; inN1.focus(); return; }
+      if (n !== inN2.value) { erroLogin.textContent = 'As senhas não são iguais.'; inN2.focus(); return; }
+      if (n === tr.senha) { erroLogin.textContent = 'A nova senha precisa ser diferente da provisória.'; inN1.focus(); return; }
+      btnEntrar.disabled = true;
+      rpc('alim_adm_trocar_senha', { p_token: tr.token, p_atual: tr.senha, p_nova: n }).then(function(r){
+        if (trocando !== tr) return;
+        if (r && r.ok) entrarAdm(tr.token); else erroLogin.textContent = 'Não foi possível trocar a senha. Volte e entre de novo.';
+      }).catch(erroDeLogin).then(function(){ btnEntrar.disabled = false; });
+      return;
     }
+    var senha = inSenha.value;
+    if (inConta.value.trim().toUpperCase() !== 'ADM0' || !senha) { erroLogin.textContent = 'Conta ou senha incorretos. Tente de novo.'; return; }
+    btnEntrar.disabled = true;
+    rpc('alim_adm_entrar', { p_senha: senha }).then(function(r){
+      if (!telaLogin.classList.contains('ativo')) return;
+      if (!r || !r.ok) {
+        erroLogin.textContent = r && r.motivo === 'bloqueado' ? 'Muitas tentativas erradas. Espere 10 minutos.' : 'Conta ou senha incorretos. Tente de novo.';
+        inSenha.value = ''; inSenha.focus(); return;
+      }
+      if (r.trocar) {
+        trocando = { token: r.token, senha: senha };
+        boxNova.hidden = false; inConta.disabled = inSenha.disabled = true;
+        btnEntrar.textContent = 'Salvar senha e entrar'; inN1.focus(); return;
+      }
+      entrarAdm(r.token);
+    }).catch(erroDeLogin).then(function(){ btnEntrar.disabled = false; });
   });
 
   document.getElementById('btn-adm').addEventListener('click', abrirLogin);
@@ -840,7 +897,7 @@ body{
   }
 
   var leituraId = 0;
-  function naoEncontrado(texto, manual, atualizando, falhou){
+  function naoEncontrado(texto, manual){
     vinfo.textContent = '';
     rTitulo.textContent = 'Ticket não encontrado';
     vinfo.appendChild(el('div', 'v-status v-no', 'Inválido'));
@@ -848,24 +905,45 @@ body{
       ? 'O número digitado não corresponde a nenhum ticket cadastrado. Confira os dígitos e tente de novo.'
       : 'O código lido não corresponde a nenhum ticket cadastrado.'));
     vinfo.appendChild(el('small', '', (manual ? 'Número digitado: ' : 'Código lido: ') + texto));
-    if (atualizando) vinfo.appendChild(el('small', '', 'Atualizando os tickets do GitHub...'));
-    else if (falhou) vinfo.appendChild(el('small', '', 'Não foi possível atualizar os tickets do GitHub.'));
-    else if (!dbc && !ghUrl()) vinfo.appendChild(el('small', '', 'Aviso: neste aparelho só aparecem os tickets gerados nele mesmo.'));
+  }
+  function semConexao(texto, manual){
+    vinfo.textContent = '';
+    rTitulo.textContent = 'Sem conexão';
+    vinfo.appendChild(el('div', 'v-status v-no', 'Ticket não conferido'));
+    vinfo.appendChild(el('div', 'v-nome', 'Não foi possível consultar este ticket agora. Verifique a internet do aparelho.'));
+    var b = el('button', 'btn btn-adm', 'Tentar de novo'); b.type = 'button';
+    b.addEventListener('click', function(){ mostrarLeitura(texto, manual); });
+    vinfo.appendChild(b);
+  }
+  /* Soma ao uso do servidor o que este aparelho ainda não conseguiu enviar */
+  function comPendentes(t){
+    var c = {}; for (var k in t) c[k] = t[k];
+    c.usado = { cafe: usadoDe(t, 'cafe'), almoco: usadoDe(t, 'almoco'), janta: usadoDe(t, 'janta') };
+    if (c.ilimitado) c.diaUso = hoje();
+    pendentes().forEach(function(r){ if (r.numero === t.numero && (!t.ilimitado || r.dia === hoje())) c.usado[r.ref]++; });
+    return c;
+  }
+  function guardarTicket(t){
+    tickets = tickets.filter(function(x){ return x.numero !== t.numero; });
+    tickets.push(t); salvarLocal();
   }
 
   function mostrarLeitura(texto, manual){
-    var t = acharTicket(texto);
-    var id = ++leituraId;
-    if (t) { vinfo.textContent = ''; mostrarTicketVigia(t, ''); return; }
-    var usaGh = !!ghUrl();
-    naoEncontrado(texto, manual, usaGh);
-    if (!usaGh) return;
-    sincronizarGithub(true).then(function(){
-      if (id !== leituraId || !scanner.classList.contains('achou')) return;
-      var t2 = acharTicket(texto);
-      if (t2) mostrarTicketVigia(t2, 'Ticket encontrado após atualizar do GitHub.'); else naoEncontrado(texto, manual, false);
+    var id = ++leituraId, num = String(texto).replace(/\s+/g, '');
+    if (!/^\d{8}$/.test(num)) { naoEncontrado(texto, manual); return; }
+    rTitulo.textContent = 'Ticket ' + fmt(num);
+    vinfo.textContent = '';
+    vinfo.appendChild(el('div', 'v-nome', 'Consultando...'));
+    function atual(){ return id === leituraId && scanner.classList.contains('achou'); }
+    rpc('alim_buscar', { p_numero: num }).then(function(t){
+      if (t) guardarTicket(t);
+      else { tickets = tickets.filter(function(x){ return x.numero !== num; }); salvarLocal(); }
+      if (!atual()) return;
+      if (t) mostrarTicketVigia(comPendentes(t), ''); else naoEncontrado(texto, manual);
     }).catch(function(){
-      if (id === leituraId && scanner.classList.contains('achou')) naoEncontrado(texto, manual, false, true);
+      if (!atual()) return;
+      var t = acharTicket(num);
+      if (t) mostrarTicketVigia(comPendentes(t), SEM_REDE); else semConexao(texto, manual);
     });
   }
 
@@ -898,28 +976,32 @@ body{
       lin.appendChild(txt);
       var b = el('button', 'btn btn-adm', 'Registrar'); b.type = 'button';
       b.disabled = falta <= 0;
-      b.addEventListener('click', function(){ registrarUso(t.numero, r, b); });
+      b.addEventListener('click', function(){ registrarUso(t, r); });
       lin.appendChild(b);
       vinfo.appendChild(lin);
     });
   }
 
-  function registrarUso(numero, r, btn){
-    var atual = acharTicket(numero);
-    if (!atual) return;
-    if (usadoDe(atual, r) >= atual[r]) { mostrarTicketVigia(atual, REFS[r] + (atual.ilimitado ? ' já foi usado hoje.' : ' já está esgotado.')); return; }
-    var c = {}; for (var k in atual) c[k] = atual[k];
-    c.usado = { cafe: usadoDe(atual, 'cafe'), almoco: usadoDe(atual, 'almoco'), janta: usadoDe(atual, 'janta') };
-    c.usado[r] += 1;
-    if (c.ilimitado) c.diaUso = hoje();
-    btn.disabled = true;
-    atualizar(c).then(function(){
-      registrar(c, r);
-      mostrarTicketVigia(c, REFS[r] + ' registrado.');
-      if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
-    }).catch(function(){
-      btn.disabled = false;
-      mostrarTicketVigia(atual, 'Não foi possível registrar. Tente de novo.');
+  var SEM_REDE = 'Sem internet: usando os dados salvos neste aparelho.';
+  function registrarUso(t, r){
+    var reg = novoReg(t, r), id = ++leituraId;
+    vinfo.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+    function mostrar(tk, aviso){ if (id === leituraId && scanner.classList.contains('achou')) mostrarTicketVigia(tk, aviso); }
+    function feito(){ if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} } }
+    rpc('alim_registrar', { p_id: reg.id, p_numero: reg.numero, p_ref: r, p_vigia: reg.vigia, p_disp: disp }).then(function(x){
+      if (x.ok) {
+        reg.ts = x.registro.ts; reg.dia = x.registro.dia; reg.env = true;
+        guardarReg(reg); guardarTicket(x.ticket);
+        mostrar(comPendentes(x.ticket), REFS[r] + ' registrado.'); feito();
+      } else if (x.motivo === 'esgotado') {
+        guardarTicket(x.ticket);
+        mostrar(comPendentes(x.ticket), REFS[r] + (x.ticket.ilimitado ? ' já foi usado hoje.' : ' já está esgotado.'));
+      } else if (id === leituraId) naoEncontrado(t.numero, false);
+    }).catch(function(e){
+      if (!e.rede) { mostrar(t, 'Não foi possível registrar. Tente de novo.'); return; }
+      /* sem internet: guarda aqui e envia sozinho quando voltar */
+      guardarReg(reg);
+      mostrar(comPendentes(acharTicket(t.numero) || t), REFS[r] + ' registrado. Será enviado sozinho quando a internet voltar.'); feito();
     });
   }
 
@@ -932,7 +1014,7 @@ body{
   };
   var REFS = { cafe: 'Café', almoco: 'Almoço', janta: 'Janta' };
   var ORDEM = ['cafe','almoco','janta'];
-  var tickets = [], dbc = null, armazBase = '', sel = {}, visiveis = [];
+  var tickets = [], sel = {}, visiveis = [];
   var fTicket = document.getElementById('form-ticket');
   var inNome = document.getElementById('tk-nome');
   var selTipo = document.getElementById('tk-tipo');
@@ -947,6 +1029,33 @@ body{
   var btnGerar = document.getElementById('btn-gerar');
   var selFiltro = document.getElementById('filtro');
   var SEM = 'Sem colaborador';
+
+  /* ---------- Banco online (Supabase) ---------- */
+  /* Chave pública: só dá acesso às funções alim_*; as tabelas são fechadas. */
+  var SB_URL = 'https://jgowetulhurynuppfjzm.supabase.co';
+  var SB_CHAVE = 'sb_publishable_UB2UkYSowXGFnrgMlraihQ_2f4rZ6xO';
+  function rpc(nome, args){
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function(){ if (ctl) ctl.abort(); }, 8000);
+    function falha(msg, rede){ var e = new Error(msg); e.rede = rede; return e; }
+    return fetch(SB_URL + '/rest/v1/rpc/' + nome, {
+      method: 'POST', cache: 'no-store', signal: ctl ? ctl.signal : undefined,
+      headers: { 'apikey': SB_CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(args)
+    }).then(function(r){
+      return r.text().then(function(txt){
+        if (r.ok) { try { return txt ? JSON.parse(txt) : null; } catch (e) { throw falha('resposta', true); } }
+        var m = ''; try { m = JSON.parse(txt).message || ''; } catch (e) {}
+        throw falha(m || 'http' + r.status, r.status >= 500 || r.status === 429 || r.status === 408);
+      });
+    }).catch(function(e){ throw e.rede === undefined ? falha('rede', true) : e; })
+      .then(function(v){ clearTimeout(tm); return v; }, function(e){ clearTimeout(tm); throw e; });
+  }
+  /* Chamadas do ADM: depois de gravar, atualiza a tela */
+  function adm(nome, args){
+    args.p_token = token;
+    return rpc(nome, args).then(function(v){ return puxarAdm().then(function(){ return v; }); },
+      function(e){ if (e.message === 'sessao') sessaoVencida(); throw e; });
+  }
 
   function el(tag, cls, txt){
     var e = document.createElement(tag);
@@ -979,31 +1088,22 @@ body{
   selTipo.addEventListener('change', function(){ aplicarTipo(true); });
   aplicarTipo();
 
-  function carregarLocal(){
-    try { tickets = JSON.parse(localStorage.getItem('parex_tickets') || '[]'); } catch (e) { tickets = []; }
-    armazBase = 'Os tickets estão salvos só neste aparelho.';
-    renderLista();
-  }
+  try { tickets = JSON.parse(localStorage.getItem('parex_tickets') || '[]'); } catch (e) {}
+  if (!Array.isArray(tickets)) tickets = [];
   function salvarLocal(){ try { localStorage.setItem('parex_tickets', JSON.stringify(tickets)); } catch (e) {} }
 
-  function salvar(t){
-    if (dbc) return dbc.doc('tickets/' + t.numero).set(t);
-    tickets.push(t); salvarLocal(); renderLista();
-    return Promise.resolve();
+  /* somenteNovos: recusa se algum número já existir no banco */
+  function salvarTickets(lista, somenteNovos){
+    return adm('alim_adm_salvar', { p_tickets: lista, p_novos: !!somenteNovos }).then(function(nums){
+      if (nums.length !== lista.length) throw new Error('parcial');
+    });
   }
-  function remover(num){
-    var tk = null; tickets.forEach(function(x){ if (x.numero === num) tk = x; });
-    if (tk) guardarLixeira(tk);
-    if (dbc) return dbc.doc('tickets/' + num).delete();
-    tickets = tickets.filter(function(x){ return x.numero !== num; });
-    salvarLocal(); renderLista();
-    return Promise.resolve();
-  }
+  function remover(num){ return adm('alim_adm_apagar', { p_numeros: [num] }); }
 
   function novoNumero(extra){
     for (var i = 0; i < 30; i++) {
       var n = String(10000000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000000);
-      if (!tickets.some(function(x){ return x.numero === n; }) && extra.indexOf(n) < 0) return n;
+      if (!existeTicket(n) && !lixeira.some(function(x){ return x.numero === n; }) && extra.indexOf(n) < 0) return n;
     }
     return null;
   }
@@ -1013,12 +1113,7 @@ body{
     btnGerar.textContent = n > 1 ? 'Gerar ' + n + ' tickets' : 'Gerar ticket';
   }
   inLote.addEventListener('input', rotuloBotao);
-  function atualizar(c){
-    if (dbc) return dbc.doc('tickets/' + c.numero).set(c);
-    tickets = tickets.map(function(x){ return x.numero === c.numero ? c : x; });
-    salvarLocal(); renderLista();
-    return Promise.resolve();
-  }
+  function atualizar(c){ return salvarTickets([c]); }
 
   function qrUrl(n){
     var q = qrcode(0, 'M');
@@ -1108,8 +1203,6 @@ body{
   });
 
   function renderLista(){
-    if (typeof renderLixeira === 'function') renderLixeira();
-    if (typeof renderGhInfo === 'function' && ghInfo) renderGhInfo();
     tickets.forEach(function(t){ tipoDeTicket(t); });
     var todos = tickets.slice().sort(function(a, b){ return (b.criado || 0) - (a.criado || 0); });
     var f = selFiltro.value;
@@ -1120,7 +1213,7 @@ body{
     visiveis = ord;
     atualizarSel();
     contagemEl.textContent = 'Tickets gerados (' + todos.length + ')' + (f !== 'todos' ? ' — mostrando ' + ord.length : '');
-    armazEl.textContent = armazBase + (semN ? ' ' + semN + ' sem colaborador.' : '');
+    armazEl.textContent = 'Tickets salvos online e iguais em todos os aparelhos.' + (semN ? ' ' + semN + ' sem colaborador.' : '');
     listaEl.textContent = '';
     if (!ord.length) { listaEl.appendChild(el('p', 'dica', todos.length ? 'Nenhum ticket neste filtro.' : 'Nenhum ticket gerado ainda.')); return; }
     ord.forEach(function(t){
@@ -1198,7 +1291,7 @@ body{
       lote.push(tk);
     }
     btnGerar.disabled = true;
-    Promise.all(lote.map(salvar)).then(function(){
+    salvarTickets(lote, true).then(function(){
       msgTk.textContent = '';
       inNome.value = '';
       inLote.value = '1'; rotuloBotao();
@@ -1209,16 +1302,15 @@ body{
   });
 
 
-  /* ---------- Registros do dia e backup Vigia -> ADM ---------- */
-  var KREG = 'parex_registros', KIMP = 'parex_imports', KVIG = 'parex_vigia', KDISP = 'parex_disp', KULT = 'parex_bk_ultimo';
-  var PREFIXO = 'PAREXBKP1:';
-  var registros = [], regsNuvem = [], importsLog = [];
+  /* ---------- Registros do dia: o Vigia registra, o banco guarda, o ADM vê ---------- */
+  var KREG = 'parex_registros', KVIG = 'parex_vigia', KDISP = 'parex_disp';
+  var registros = [], regsNuvem = [];
   function lerJson(k, pad){ try { var v = JSON.parse(localStorage.getItem(k) || ''); return v == null ? pad : v; } catch (e) { return pad; } }
   function gravarJson(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function lerTxt(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function gravarTxt(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
   registros = lerJson(KREG, []); if (!Array.isArray(registros)) registros = [];
-  importsLog = lerJson(KIMP, []); if (!Array.isArray(importsLog)) importsLog = [];
+  var vigiaNome = lerTxt(KVIG).trim();
   var disp = lerTxt(KDISP);
   if (!disp) { disp = Math.random().toString(36).slice(2, 8); gravarTxt(KDISP, disp); }
 
@@ -1231,16 +1323,38 @@ body{
   function salvarRegs(){ gravarJson(KREG, registros); }
   function todosRegs(){
     var mapa = {}, out = [];
-    registros.concat(regsNuvem).forEach(function(r){ if (r && r.id && !mapa[r.id]) { mapa[r.id] = true; out.push(r); } });
+    regsNuvem.concat(registros).forEach(function(r){ if (r && r.id && !mapa[r.id]) { mapa[r.id] = true; out.push(r); } });
     return out;
   }
-
-  function registrar(t, r){
-    var reg = { id: idReg(), numero: t.numero, nome: t.nome || '', tipo: t.tipo, ref: r, ts: Date.now(), vigia: lerTxt(KVIG) };
+  function novoReg(t, r){
+    var reg = { id: idReg(), numero: t.numero, nome: t.nome || '', tipo: t.tipo, ref: r, ts: Date.now(), vigia: vigiaNome };
     reg.dia = diaDe(reg.ts);
-    registros.push(reg); salvarRegs();
-    if (dbc) { try { dbc.doc('registros/' + reg.id).set(reg).catch(function(){}); } catch (e) {} }
-    renderResumoVigia(); renderContab();
+    return reg;
+  }
+  function guardarReg(reg){ registros.push(reg); salvarRegs(); renderResumoVigia(); }
+
+  /* Fila de envio: tudo que ainda não chegou ao banco, inclusive registros de antes da versão online */
+  function pendentes(){ return registros.filter(function(r){ return r && r.id && !r.env; }); }
+  var enviando = false, ultimaDesc = 0;
+  function enviarPendentes(){
+    if (enviando || navigator.onLine === false) return;
+    /* ticket ainda desconhecido pelo banco: tenta de novo a cada 5 minutos */
+    var lote = pendentes().filter(function(r){ return !r.desc || Date.now() - ultimaDesc > 300000; }).slice(0, 100);
+    if (!lote.length) return;
+    enviando = true;
+    rpc('alim_sincronizar', { p_regs: lote.map(function(r){
+      return { id: r.id, numero: r.numero, ref: r.ref, ts: r.ts, vigia: r.vigia || '' }; }), p_vigia: vigiaNome, p_disp: disp }).then(function(x){
+      var ok = {}, des = {}, rec = {};
+      x.aceitos.forEach(function(i){ ok[i] = 1; }); x.desconhecidos.forEach(function(i){ des[i] = 1; }); x.recusados.forEach(function(i){ rec[i] = 1; });
+      registros.forEach(function(r){
+        if (ok[r.id]) { r.env = true; delete r.desc; }
+        else if (des[r.id]) r.desc = true;
+        else if (rec[r.id]) { r.env = true; r.recusado = true; }
+      });
+      if (x.desconhecidos.length) ultimaDesc = Date.now();
+      salvarRegs(); enviando = false; renderResumoVigia();
+      enviarPendentes();
+    }).catch(function(){ enviando = false; });
   }
 
   function contarRefs(lista){
@@ -1255,64 +1369,51 @@ body{
     });
   }
 
-  /* --- backup: lado do Vigia --- */
+  /* --- tela do Vigia --- */
   var telaBk = document.getElementById('tela-backup');
   var bkNome = document.getElementById('bk-nome');
   var bkDia = document.getElementById('bk-dia');
   var bkResumo = document.getElementById('bk-resumo');
   var bkInfo = document.getElementById('bk-info');
   var bkLista = document.getElementById('bk-lista');
-  var bkMsg = document.getElementById('bk-msg');
   var btnBackup = document.getElementById('btn-backup');
 
   function regsDoDia(dia){ return registros.filter(function(r){ return r.dia === dia; }); }
 
   function renderResumoVigia(){
-    var n = regsDoDia(hoje()).length;
-    btnBackup.textContent = 'Backup do dia (' + n + ')';
+    var n = regsDoDia(hoje()).length, np = pendentes().length;
+    btnBackup.textContent = 'Registros de hoje (' + n + ')' + (np ? ' · ' + np + ' a enviar' : '');
+    btnBackup.classList.toggle('espera', np > 0);
     if (!telaBk.classList.contains('ativo')) return;
     var dia = bkDia.value || hoje();
     var lista = regsDoDia(dia).sort(function(a, b){ return b.ts - a.ts; });
     var c = contarRefs(lista);
     celulas(bkResumo, [['Café', c.cafe], ['Almoço', c.almoco], ['Janta', c.janta], ['Total', c.total]]);
-    var ult = lerJson(KULT, null);
-    var txt = ult && ult.ts
-      ? 'Último backup às ' + horaDe(ult.ts) + ' de ' + dataBr(diaDe(ult.ts)) + '. Registros novos desde então: ' + registros.filter(function(r){ return r.ts > ult.ts; }).length + '.'
-      : 'Nenhum backup feito ainda neste aparelho.';
-    if (dbc) txt += ' Nuvem ativa: os registros já seguem ao ADM; o backup é uma cópia de segurança.';
-    bkInfo.textContent = txt;
+    bkInfo.textContent = np
+      ? np + (np > 1 ? ' registros aguardando' : ' registro aguardando') + ' envio. Deixe o site aberto com internet: o envio é automático.'
+      : 'Tudo enviado ao ADM.';
+    bkInfo.classList.toggle('espera', np > 0);
     bkLista.textContent = '';
     lista.slice(0, 8).forEach(function(r){
-      bkLista.appendChild(el('div', 'dica', horaDe(r.ts) + ' · ' + REFS[r.ref] + ' · ' + fmt(r.numero) + ' · ' + (r.nome || SEM)));
+      bkLista.appendChild(el('div', 'dica', horaDe(r.ts) + ' · ' + REFS[r.ref] + ' · ' + fmt(r.numero) + ' · ' + (r.nome || SEM) + (r.env ? '' : ' · a enviar')));
     });
     if (lista.length > 8) bkLista.appendChild(el('div', 'dica', '+ ' + (lista.length - 8) + ' registros anteriores'));
     if (!lista.length) bkLista.appendChild(el('div', 'dica', 'Nenhum registro neste dia.'));
-    renderGhInfo();
   }
 
   function abrirBackup(){
     lendo = false; cancelAnimationFrame(raf);
-    bkNome.value = lerTxt(KVIG);
+    bkNome.value = vigiaNome;
     bkDia.value = hoje();
-    bkMsg.textContent = '';
     telaBk.classList.add('ativo');
     renderResumoVigia();
   }
   function fecharBackup(){
     telaBk.classList.remove('ativo');
-    bkMsg.textContent = '';
     renderResumoVigia();
     if (stream && scanner.classList.contains('ativo') && !scanner.classList.contains('achou') && !scanner.classList.contains('digitando')) { lendo = true; ciclo(); }
   }
 
-  function montarBackup(dia){
-    return { tipo: 'parex-backup', versao: 1, vigia: lerTxt(KVIG).trim(), disp: disp, dia: dia, gerado: Date.now(), registros: regsDoDia(dia) };
-  }
-  function codificar(d){ return PREFIXO + btoa(unescape(encodeURIComponent(JSON.stringify(d)))); }
-  function nomeArquivo(dia){
-    var v = lerTxt(KVIG).trim().replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '');
-    return 'backup-vigia' + (v ? '-' + v : '') + '-' + dia + '.json';
-  }
   function baixar(nome, txt, mime){
     var b = new Blob([txt], { type: mime });
     var a = document.createElement('a');
@@ -1320,142 +1421,21 @@ body{
     document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  function copiar(txt){
-    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt);
-    return new Promise(function(ok, no){
-      var t = document.createElement('textarea');
-      t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0';
-      document.body.appendChild(t); t.select();
-      var r = false; try { r = document.execCommand('copy'); } catch (e) {}
-      t.remove(); r ? ok() : no();
-    });
-  }
-  function marcarBackup(){ gravarJson(KULT, { ts: Date.now() }); renderResumoVigia(); }
-
-  function prepararEnvio(){
-    var dia = bkDia.value || hoje();
-    if (!lerTxt(KVIG).trim()) { bkMsg.textContent = 'Informe seu nome / posto para o ADM saber quem enviou.'; bkNome.focus(); return null; }
-    var d = montarBackup(dia);
-    if (!d.registros.length) { bkMsg.textContent = 'Nenhum registro neste dia para enviar.'; return null; }
-    return d;
-  }
-
-  bkNome.addEventListener('input', function(){ gravarTxt(KVIG, bkNome.value.trim().slice(0, 60)); });
+  bkNome.addEventListener('input', function(){ var v = bkNome.value.trim().slice(0, 60); if (v) { vigiaNome = v; gravarTxt(KVIG, v); } });
   bkDia.addEventListener('change', renderResumoVigia);
   btnBackup.addEventListener('click', abrirBackup);
   document.getElementById('bk-voltar').addEventListener('click', fecharBackup);
 
-  document.getElementById('bk-enviar').addEventListener('click', function(){
-    var d = prepararEnvio(); if (!d) return;
-    var json = JSON.stringify(d), nome = nomeArquivo(d.dia);
-    var f = null;
-    try { f = new File([json], nome, { type: 'application/json' }); } catch (e) {}
-    if (f && navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) {
-      navigator.share({ files: [f], title: 'Backup do Vigia', text: 'Backup de alimentação — ' + d.vigia + ' — ' + dataBr(d.dia) })
-        .then(function(){ marcarBackup(); bkMsg.textContent = 'Backup enviado.'; })
-        .catch(function(e){
-          if (e && e.name === 'AbortError') return;
-          baixar(nome, json, 'application/json'); marcarBackup();
-          bkMsg.textContent = 'Não foi possível compartilhar. O arquivo foi baixado: envie-o ao ADM.';
-        });
-    } else {
-      baixar(nome, json, 'application/json'); marcarBackup();
-      bkMsg.textContent = 'Arquivo baixado (' + nome + '). Envie-o ao ADM por WhatsApp ou e-mail.';
-    }
-  });
-  document.getElementById('bk-baixar').addEventListener('click', function(){
-    var d = prepararEnvio(); if (!d) return;
-    baixar(nomeArquivo(d.dia), JSON.stringify(d), 'application/json'); marcarBackup();
-    bkMsg.textContent = 'Arquivo baixado. Envie-o ao ADM.';
-  });
-  document.getElementById('bk-copiar').addEventListener('click', function(){
-    var d = prepararEnvio(); if (!d) return;
-    var txt = 'Backup Parex — ' + d.vigia + ' — ' + dataBr(d.dia) + ' — ' + d.registros.length + ' registros\n' + codificar(d);
-    copiar(txt).then(function(){ marcarBackup(); bkMsg.textContent = 'Código copiado. Cole na conversa com o ADM (WhatsApp, e-mail...).'; })
-      .catch(function(){ bkMsg.textContent = 'Não foi possível copiar. Use "Baixar arquivo".'; });
-  });
-
-  /* --- backup: lado do ADM --- */
+  /* --- contabilização do ADM --- */
   var ctDia = document.getElementById('ct-dia');
   var ctMsg = document.getElementById('ct-msg');
-  var ctArq = document.getElementById('ct-arq');
-  var ctCod = document.getElementById('ct-cod');
-
-  function decodificar(txt){
-    txt = String(txt || '').trim();
-    try {
-      var m = txt.match(/PAREXBKP1:([A-Za-z0-9+\/=\s]+)/);
-      if (m) txt = decodeURIComponent(escape(atob(m[1].replace(/\s+/g, ''))));
-      var d = JSON.parse(txt);
-      if (d && d.tipo === 'parex-backup' && Array.isArray(d.registros)) return d;
-    } catch (e) {}
-    return null;
-  }
-  function limparReg(x, vig){
-    if (!x || typeof x !== 'object') return null;
-    var numero = String(x.numero || '').replace(/\s+/g, '');
-    if (!/^\d{8}$/.test(numero) || ORDEM.indexOf(x.ref) < 0) return null;
-    var ts = Number(x.ts); if (!isFinite(ts) || ts <= 0) return null;
-    var id = String(x.id || '').replace(/[^\w.-]/g, '_').slice(0, 60); if (!id) return null;
-    return { id: id, numero: numero, nome: String(x.nome || '').slice(0, 80), tipo: String(x.tipo || '').slice(0, 20),
-             ref: x.ref, ts: ts, dia: diaDe(ts), vigia: String(x.vigia || vig || '').slice(0, 60) };
-  }
-  function importarTexto(txt){
-    var d = decodificar(txt);
-    if (!d) return null;
-    var vig = String(d.vigia || '').slice(0, 60);
-    var conhecidos = {}; todosRegs().forEach(function(r){ conhecidos[r.id] = true; });
-    var novos = [], rep = 0, inv = 0;
-    d.registros.forEach(function(x){
-      var r = limparReg(x, vig);
-      if (!r) { inv++; return; }
-      if (conhecidos[r.id]) { rep++; return; }
-      conhecidos[r.id] = true; novos.push(r);
-    });
-    novos.forEach(function(r){
-      registros.push(r);
-      if (dbc) { try { dbc.doc('registros/' + r.id).set(r).catch(function(){}); } catch (e) {} }
-    });
-    salvarRegs();
-    importsLog.unshift({ vigia: vig || 'Sem identificação', dia: /^\d{4}-\d{2}-\d{2}$/.test(d.dia || '') ? d.dia : '', quando: Date.now(), novos: novos.length, rep: rep });
-    importsLog = importsLog.slice(0, 30); gravarJson(KIMP, importsLog);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(d.dia || '')) ctDia.value = d.dia;
-    return { vigia: vig || 'Sem identificação', novos: novos.length, rep: rep, inv: inv };
-  }
-  function resumoImport(r, origem){
-    if (!r) return (origem || 'Conteúdo') + ': arquivo ou código inválido.';
-    return r.vigia + ': ' + r.novos + ' novo(s), ' + r.rep + ' já existia(m)' + (r.inv ? ', ' + r.inv + ' inválido(s)' : '') + '.';
-  }
-  function lerArquivo(f){
-    return new Promise(function(ok){
-      var fr = new FileReader();
-      fr.onload = function(){ ok(resumoImport(importarTexto(String(fr.result)), f.name)); };
-      fr.onerror = function(){ ok(f.name + ': não foi possível ler o arquivo.'); };
-      fr.readAsText(f);
-    });
-  }
-  ctArq.addEventListener('change', function(){
-    var arqs = Array.prototype.slice.call(ctArq.files || []);
-    if (!arqs.length) return;
-    arqs.reduce(function(p, f){ return p.then(function(acc){ return lerArquivo(f).then(function(m){ acc.push(m); return acc; }); }); }, Promise.resolve([]))
-      .then(function(msgs){ ctMsg.textContent = msgs.join('\n'); ctArq.value = ''; renderContab(); });
-  });
-  document.getElementById('ct-colar').addEventListener('click', function(){
-    if (!ctCod.value.trim()) { ctMsg.textContent = 'Cole o código recebido do Vigia.'; return; }
-    ctMsg.textContent = resumoImport(importarTexto(ctCod.value), 'Código');
-    ctCod.value = ''; renderContab();
-  });
-  ctDia.addEventListener('change', renderContab);
+  ctDia.addEventListener('change', function(){ regsNuvem = []; renderContab(); admVersao = 0; puxarAdm(); });
 
   function renderContab(){
     var dia = ctDia.value || hoje();
-    var todos = todosRegs();
-    var lista = todos.filter(function(r){ return r.dia === dia; }).sort(function(a, b){ return a.ts - b.ts; });
+    var lista = regsNuvem.filter(function(r){ return r.dia === dia; }).sort(function(a, b){ return a.ts - b.ts; });
     var porNum = {}; tickets.forEach(function(t){ porNum[t.numero] = t; });
-    var totalTk = {}; todos.forEach(function(r){
-      var k = r.numero + '|' + r.ref; totalTk[k] = (totalTk[k] || 0) + 1;
-      var kd = k + '|' + r.dia; totalTk[kd] = (totalTk[kd] || 0) + 1;
-    });
+    var noDia = {}; lista.forEach(function(r){ var k = r.numero + '|' + r.ref; noDia[k] = (noDia[k] || 0) + 1; });
 
     var grupos = {}, ordemG = [];
     lista.forEach(function(r){
@@ -1466,7 +1446,7 @@ body{
       if (!g) { g = grupos[chave] = { nome: nome, nums: {}, tipos: {}, refs: { cafe: 0, almoco: 0, janta: 0 }, horas: [], excesso: false }; ordemG.push(g); }
       g.nums[r.numero] = true; g.tipos[(tk && tk.tipo) || r.tipo] = true;
       g.refs[r.ref]++; g.horas.push(REFS[r.ref] + ' ' + horaDe(r.ts));
-      if (tk && tk[r.ref] > 0 && totalTk[r.numero + '|' + r.ref + (tk.ilimitado ? '|' + r.dia : '')] > tk[r.ref]) g.excesso = true;
+      if (tk && tk[r.ref] > 0 && (tk.ilimitado ? noDia[r.numero + '|' + r.ref] : tk.usado[r.ref]) > tk[r.ref]) g.excesso = true;
     });
 
     var c = contarRefs(lista);
@@ -1497,13 +1477,8 @@ body{
       boxL.appendChild(cart);
     });
 
-    var imps = importsLog.slice(0, 5).map(function(i){
-      return i.vigia + (i.dia ? ' (dia ' + dataBr(i.dia) + ')' : '') + ' — ' + i.novos + ' novo(s) às ' + horaDe(i.quando) + ' de ' + dataBr(diaDe(i.quando));
-    });
-    document.getElementById('ct-imports').textContent = imps.length ? 'Últimos backups recebidos: ' + imps.join(' | ') : 'Nenhum backup recebido neste aparelho ainda.';
   }
 
-  /* ---------- Gerador de .xlsx (sem bibliotecas externas, funciona offline) ---------- */
   function crc32(buf){
     var t = crc32.t;
     if (!t) {
@@ -1568,7 +1543,7 @@ body{
   document.getElementById('ct-csv').addEventListener('click', function(){
     var dia = ctDia.value || hoje();
     var porNum = {}; tickets.forEach(function(t){ porNum[t.numero] = t; });
-    var lista = todosRegs().filter(function(r){ return r.dia === dia; }).sort(function(a, b){ return a.ts - b.ts; });
+    var lista = regsNuvem.filter(function(r){ return r.dia === dia; }).sort(function(a, b){ return a.ts - b.ts; });
     if (!lista.length) { ctMsg.textContent = 'Nenhuma refeição registrada neste dia para exportar.'; return; }
     var linhas = lista.map(function(r){
       var tk = porNum[r.numero];
@@ -1603,7 +1578,7 @@ body{
   var minutas = lerJson(KMIN, []);
   if (!Array.isArray(minutas)) minutas = [];
   minutas = minutas.map(limparMinuta).filter(Boolean);
-  function salvarMinutas(){ gravarJson(KMIN, minutas); }
+  function gravarMinuta(m, apagar, nova){ return adm('alim_adm_minuta', { p_dados: m, p_apagar: !!apagar, p_nova: !!nova }); }
 
   function atualizarEstilosTipos(){
     var css = '';
@@ -1634,16 +1609,6 @@ body{
     return TIPOS[x.tipo];
   }
   minutas.forEach(registrarMinuta);
-
-  function mesclarMinutas(lista){
-    var mudou = false;
-    lista.forEach(function(x){
-      var m = limparMinuta(x);
-      if (!m || minutas.some(function(o){ return o.id === m.id; })) return;
-      minutas.push(m); registrarMinuta(m); mudou = true;
-    });
-    if (mudou) { salvarMinutas(); renderMinutas(); }
-  }
 
   var mnNome = document.getElementById('mn-nome'), mnInfo = document.getElementById('mn-info');
   var mnCor = document.getElementById('mn-cor'), mnIlim = document.getElementById('mn-ilim');
@@ -1714,13 +1679,12 @@ body{
     });
     if (!m) { mnMsg.textContent = 'Não foi possível salvar a minuta.'; return; }
     var editou = !!mnEditId;
-    if (editou) minutas = minutas.map(function(o){ return o.id === m.id ? m : o; }); else minutas.push(m);
-    registrarMinuta(m);
-    salvarMinutas();
-    mnLimparForm();
-    renderMinutas();
-    mnMsg.textContent = 'Minuta "' + m.nome + '" ' + (editou ? 'atualizada.' : 'salva. Ela já aparece em Tipo de ticket.');
-    renderLista();
+    mnSalvar.disabled = true;
+    gravarMinuta(m).then(function(){
+      mnLimparForm();
+      mnMsg.textContent = 'Minuta "' + m.nome + '" ' + (editou ? 'atualizada.' : 'salva. Ela já aparece em Tipo de ticket.');
+    }).catch(function(){ mnMsg.textContent = 'Não foi possível salvar a minuta. Verifique a internet.'; })
+      .then(function(){ mnSalvar.disabled = false; });
   });
 
   function montarOpcoes(sel){
@@ -1766,11 +1730,10 @@ body{
           setTimeout(function(){ if (bx.isConnected) { delete bx.dataset.c; bx.textContent = 'Excluir'; } }, 4000);
           return;
         }
-        minutas = minutas.filter(function(o){ return o.id !== m.id; });
-        salvarMinutas();
-        if (mnEditId === m.id) mnLimparForm();
-        renderMinutas();
-        mnMsg.textContent = 'Minuta excluída. Os tickets já gerados continuam válidos.';
+        gravarMinuta(m, true).then(function(){
+          if (mnEditId === m.id) mnLimparForm();
+          mnMsg.textContent = 'Minuta excluída. Os tickets já gerados continuam válidos.';
+        }).catch(function(){ mnMsg.textContent = 'Não foi possível excluir a minuta. Verifique a internet.'; });
       });
       ac.appendChild(bu); ac.appendChild(be); ac.appendChild(bx);
       c.appendChild(ac);
@@ -1790,14 +1753,6 @@ body{
   renderMinutas();
 
   function soDigitos(v){ return String(v || '').replace(/\D/g, ''); }
-  function guardarLixeira(t){
-    var c = {}; for (var k in t) c[k] = t[k];
-    c.apagadoEm = Date.now();
-    lixeira = lixeira.filter(function(x){ return x.numero !== t.numero; });
-    lixeira.unshift(c); lixeira = lixeira.slice(0, 200);
-    gravarJson(KLIX, lixeira);
-    renderLixeira();
-  }
   function aplicarTipoRs(){
     var t = TIPOS[rsTipo.value];
     ORDEM.forEach(function(r){
@@ -1839,7 +1794,7 @@ body{
       ORDEM.forEach(function(r){ t[r] = Math.max(1, u[r]); });
       preencherRs(t);
       rsMsg.textContent = 'Dados recuperados dos registros de uso. Confira as quantidades e coloque na lista.';
-    } else rsMsg.textContent = 'Número sem histórico neste aparelho. Preencha os dados para recriar o ticket.';
+    } else rsMsg.textContent = 'Número sem histórico. Preencha os dados para recriar o ticket.';
   }
   rsNum.addEventListener('input', function(){
     var d = soDigitos(rsNum.value).slice(0, 8);
@@ -1847,12 +1802,7 @@ body{
     sugerirRs();
   });
 
-  function colocarTicket(t){
-    return salvar(t).then(function(){
-      lixeira = lixeira.filter(function(x){ return x.numero !== t.numero; });
-      gravarJson(KLIX, lixeira); renderLixeira();
-    });
-  }
+  function colocarTicket(t){ return salvarTickets([t]); }
   document.getElementById('rs-colocar').addEventListener('click', function(){
     var n = soDigitos(rsNum.value);
     if (n.length !== 8) { rsMsg.textContent = 'Digite o número do ticket com 8 dígitos.'; rsNum.focus(); return; }
@@ -1881,7 +1831,7 @@ body{
     var lista = lixeira.filter(function(x){ return !existeTicket(x.numero); });
     rsTit.textContent = 'Apagados recentemente (' + lista.length + ')';
     rsLix.textContent = '';
-    if (!lista.length) { rsLix.appendChild(el('p', 'dica', 'Nenhum ticket apagado neste aparelho.')); return; }
+    if (!lista.length) { rsLix.appendChild(el('p', 'dica', 'Nenhum ticket apagado.')); return; }
     lista.forEach(function(x){
       var c = el('div', 'cartao'), l1 = el('div', 'l1');
       l1.appendChild(el('span', 'num', fmt(x.numero)));
@@ -1904,54 +1854,6 @@ body{
   renderLixeira();
 
 
-  /* ---------- Backup dos tickets pelo GitHub ---------- */
-  var GITHUB_URL_PADRAO = 'https://github.com/Rhamonlp/ControleAlimentacao/blob/main/tickets.json';
-  var GITHUB_TOKEN_PADRAO = '';   /* só se o repositório for privado: token de LEITURA (Contents: Read-only) */
-  var INCLUIR_NOMES = true;       /* false = o tickets.json exportado sai sem o nome dos colaboradores */
-  var INTERVALO_GH = 60000;       /* confere o GitHub a cada 60 segundos */
-  var KGHL = 'parex_gh_ultimo', KGHS = 'parex_gh_sig';
-  var ghMsg = document.getElementById('gh-msg');
-  var ghInfo = [document.getElementById('gh-info'), document.getElementById('gh-info-v')];
-  var ghUltimo = lerJson(KGHL, null);
-
-  function ghUrl(){ return GITHUB_URL_PADRAO.trim(); }
-  function parseGh(u){
-    var m = u.match(/^https:\/\/github\.com\/([^\/]+)\/([^\/]+)\/(?:blob|raw)\/(.+?)(?:\?.*)?$/) ||
-            u.match(/^https:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/(.+?)(?:\?.*)?$/);
-    if (!m) return null;
-    var resto = m[3].replace(/^refs\/heads\//, '').split('/');
-    if (resto.length < 2) return null;
-    return { o: m[1], r: m[2], b: resto[0], p: resto.slice(1).join('/') };
-  }
-  function buscarArquivoGh(){
-    var u = ghUrl(), p = parseGh(u);
-    if (!u || !p) return Promise.reject(new Error('sem-url'));
-    var url, opts = { cache: 'no-store' };
-    if (GITHUB_TOKEN_PADRAO) {
-      url = 'https://api.github.com/repos/' + p.o + '/' + p.r + '/contents/' + p.p.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(p.b) + '&v=' + Date.now();
-      opts.headers = { 'Authorization': 'Bearer ' + GITHUB_TOKEN_PADRAO, 'Accept': 'application/vnd.github.raw+json' };
-    } else {
-      url = 'https://raw.githubusercontent.com/' + p.o + '/' + p.r + '/' + p.b + '/' + p.p + '?v=' + Date.now();
-    }
-    return fetch(url, opts).then(function(r){
-      if (!r.ok) throw new Error('http' + r.status);
-      return r.text();
-    });
-  }
-  function msgErroGh(e){
-    var m = (e && e.message) || '';
-    if (m === 'sem-url') return 'Endereço do GitHub inválido.';
-    if (m === 'formato') return 'O arquivo do GitHub não é um backup de tickets válido.';
-    if (m === 'http404') return 'Arquivo tickets.json não encontrado no GitHub. Exporte e envie o arquivo primeiro (se o repositório for privado, informe o token no código).';
-    if (m === 'http401' || m === 'http403') return 'O GitHub recusou o acesso. Confira o token de leitura.';
-    return 'Não foi possível baixar do GitHub. Verifique a internet.';
-  }
-  function assinatura(txt){
-    var h = 5381;
-    for (var i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) | 0;
-    return txt.length + ':' + h;
-  }
-
   function limparTicket(x){
     if (!x || typeof x !== 'object') return null;
     var n = String(x.numero || '').replace(/\s+/g, '');
@@ -1967,119 +1869,90 @@ body{
     marcaTipo(t);
     return t;
   }
-  /* auto = true: não traz de volta os tickets que o ADM apagou neste aparelho */
-  function mesclarTickets(lista, auto){
-    var mapa = {}; tickets.forEach(function(t){ mapa[t.numero] = t; });
-    var apagados = {}; if (auto) lixeira.forEach(function(x){ apagados[x.numero] = true; });
-    var novos = [], mudados = [], inv = 0, valid = 0;
-    lista.forEach(function(x){
-      var t = limparTicket(x);
-      if (!t) { inv++; return; }
-      valid++;
-      var l = mapa[t.numero];
-      if (!l) { if (apagados[t.numero]) return; mapa[t.numero] = t; novos.push(t); return; }
-      var c = {}; for (var k in l) c[k] = l[k];
-      var mudou = false;
-      c.usado = {};
-      ORDEM.forEach(function(r){
-        var a = usadoDe(l, r), b = Math.max(a, usadoDe(t, r));
-        c.usado[r] = b; if (b !== a) mudou = true;
-      });
-      if (c.ilimitado && mudou) c.diaUso = hoje();
-      if (!c.nome && t.nome) { c.nome = t.nome; mudou = true; }
-      if (mudou) mudados.push(c);
-    });
-    var res = { novos: novos.length, atualizados: mudados.length, total: valid, invalidos: inv };
-    if (!novos.length && !mudados.length) return Promise.resolve(res);
-    if (dbc) return Promise.all(novos.concat(mudados).map(function(t){ return dbc.doc('tickets/' + t.numero).set(t); })).then(function(){ return res; });
-    var troca = {}; mudados.forEach(function(c){ troca[c.numero] = c; });
-    tickets = tickets.map(function(x){ return troca[x.numero] || x; }).concat(novos);
-    salvarLocal(); renderLista();
-    return Promise.resolve(res);
+  /* ---------- ADM ao vivo ---------- */
+  var ctVivo = document.getElementById('ct-vivo');
+  var admVersao = 0, admEmCurso = null, sigTk = '', sigMin = '';
+
+  function sessaoVencida(){
+    token = '';
+    telaAdm.classList.remove('ativo');
+    abrirLogin();
+    erroLogin.textContent = 'Sua sessão terminou. Entre de novo.';
+  }
+  function aplicarAdm(d){
+    var sm = JSON.stringify(d.minutas);
+    if (sm !== sigMin) {
+      sigMin = sm;
+      minutas.forEach(function(m){ delete TIPOS[m.id]; });
+      minutas = d.minutas.map(limparMinuta).filter(Boolean);
+      gravarJson(KMIN, minutas);
+      minutas.forEach(registrarMinuta);
+      d.tickets.forEach(tipoDeTicket);
+      renderMinutas(); sigTk = '';
+    }
+    tickets = d.tickets; lixeira = d.lixeira; regsNuvem = d.registros;
+    salvarLocal();
+    /* a lista só é redesenhada quando um ticket muda, para não atrapalhar quem está digitando */
+    var st = JSON.stringify([tickets, lixeira].map(function(l){ return l.map(function(t){
+      return [t.numero, t.nome, t.tipo, t.cafe, t.almoco, t.janta, t.ilimitado]; }).sort(); }));
+    if (st !== sigTk) { sigTk = st; renderLista(); renderLixeira(); }
+    renderContab();
+  }
+  function puxarAdm(){
+    if (!token) return Promise.resolve();
+    /* já há uma consulta em curso: espera e consulta de novo, para não mostrar dado velho */
+    if (admEmCurso) return admEmCurso.then(puxarAdm);
+    var dia = ctDia.value || hoje(), tk = token;
+    admEmCurso = rpc('alim_adm_dados', { p_token: tk, p_dia: dia, p_versao: admVersao }).then(function(d){
+      if (tk !== token || dia !== (ctDia.value || hoje())) return;
+      if (!d.igual) { aplicarAdm(d); admVersao = d.versao; }
+      ctVivo.textContent = 'Ao vivo · conferido às ' + horaDe(Date.now());
+      ctVivo.classList.remove('espera');
+    }).catch(function(e){
+      if (e.message === 'sessao') { if (tk === token) sessaoVencida(); return; }
+      ctVivo.textContent = 'Sem conexão. Os dados abaixo podem estar desatualizados.';
+      ctVivo.classList.add('espera');
+    }).then(function(){ admEmCurso = null; });
+    return admEmCurso;
   }
 
-  var ghEmCurso = null;
-  /* auto = true: só importa se o arquivo mudou desde a última vez */
-  function sincronizarGithub(auto){
-    if (ghEmCurso) return ghEmCurso;
-    ghEmCurso = buscarArquivoGh().then(function(txt){
-      var sig = assinatura(txt);
-      var d; try { d = JSON.parse(txt); } catch (e) { throw new Error('formato'); }
-      var lista = Array.isArray(d) ? d : (d && Array.isArray(d.tickets) ? d.tickets : null);
-      if (!lista) throw new Error('formato');
-      if (d && Array.isArray(d.minutas)) mesclarMinutas(d.minutas);
-      if (auto && lerTxt(KGHS) === sig) return { novos: 0, atualizados: 0, total: lista.length, invalidos: 0, igual: true };
-      return mesclarTickets(lista, auto).then(function(res){ gravarTxt(KGHS, sig); return res; });
-    }).then(function(res){
-      var mudou = res.novos || res.atualizados;
-      ghUltimo = { ts: Date.now(), total: res.total, mudou: mudou ? Date.now() : (ghUltimo && ghUltimo.mudou) || 0, novos: mudou ? res.novos : (ghUltimo && ghUltimo.novos) || 0 };
-      gravarJson(KGHL, ghUltimo);
-      ghEmCurso = null; renderGhInfo();
-      return res;
-    }, function(e){ ghEmCurso = null; throw e; });
-    return ghEmCurso;
-  }
-  function autoSyncGithub(forcar){
-    if (!ghUrl() || document.hidden) return;
-    if (forcar !== true && ghUltimo && Date.now() - ghUltimo.ts < 20000) return;
-    sincronizarGithub(true).catch(function(){});
+  /* Uma vez por aparelho: leva ao banco os tickets e minutas que o ADM tinha salvos só aqui */
+  var KMIG = 'parex_migrado', antigos = null;
+  if (!lerTxt(KMIG)) antigos = { tickets: tickets.slice(), minutas: minutas.slice(), apagados: lixeira.map(function(x){ return x.numero; }).filter(function(n){ return !existeTicket(n); }) };
+  function migrarAparelho(){
+    if (!antigos || !token || !admVersao) return;
+    var tk = antigos.tickets.map(limparTicket).filter(Boolean);
+    var p = Promise.resolve();
+    antigos.minutas.forEach(function(m){ p = p.then(function(){ return rpc('alim_adm_minuta', { p_token: token, p_dados: m, p_apagar: false, p_nova: true }); }); });
+    p.then(function(){ return tk.length ? rpc('alim_adm_salvar', { p_token: token, p_tickets: tk, p_novos: true }) : []; })
+      .then(function(nums){
+        if (!antigos.apagados.length) return nums;
+        return rpc('alim_adm_apagar', { p_token: token, p_numeros: antigos.apagados }).then(function(){ return nums; });
+      }).then(function(nums){
+        antigos = null; gravarTxt(KMIG, '1');
+        if (nums.length) ctMsg.textContent = nums.length + ' ticket(s) que estavam só neste aparelho foram salvos online.';
+        ultimaDesc = 0; enviarPendentes();
+        return puxarAdm();
+      }).catch(function(){});
   }
 
-  function renderGhInfo(){
-    var txt = ghUltimo
-      ? 'Conferido às ' + horaDe(ghUltimo.ts) + ' (' + ghUltimo.total + ' tickets no GitHub, ' + tickets.length + ' neste aparelho).'
-        + (ghUltimo.mudou ? ' Última atualização recebida às ' + horaDe(ghUltimo.mudou) + ' de ' + dataBr(diaDe(ghUltimo.mudou)) + '.' : '')
-      : 'Ainda não conferido. Tickets neste aparelho: ' + tickets.length + '.';
-    ghInfo.forEach(function(e){ if (e) e.textContent = txt; });
-  }
-
-  function acaoSync(msgEl, btn){
-    msgEl.textContent = 'Importando...';
-    btn.disabled = true;
-    sincronizarGithub(false).then(function(res){
-      msgEl.textContent = res.novos + ' ticket(s) novo(s), ' + res.atualizados + ' atualizado(s), ' + (res.total - res.novos - res.atualizados) + ' sem mudança.' + (res.invalidos ? ' ' + res.invalidos + ' inválido(s) ignorado(s).' : '');
-    }).catch(function(e){ msgEl.textContent = msgErroGh(e); })
-      .then(function(){ btn.disabled = false; });
-  }
-  document.getElementById('gh-sync').addEventListener('click', function(){ acaoSync(ghMsg, this); });
-  document.getElementById('gh-sync-v').addEventListener('click', function(){ acaoSync(bkMsg, this); });
-  document.getElementById('gh-baixar').addEventListener('click', function(){
-    if (!tickets.length) { ghMsg.textContent = 'Não há tickets para exportar.'; return; }
-    var arq = { tipo: 'parex-tickets', versao: 1, gerado: Date.now(), minutas: minutas, tickets: tickets.map(function(t){
-      var c = {}; for (var k in t) c[k] = t[k]; if (!INCLUIR_NOMES) c.nome = ''; return c; }) };
-    baixar('tickets.json', JSON.stringify(arq, null, 1), 'application/json');
-    ghMsg.textContent = 'tickets.json exportado com ' + tickets.length + ' ticket(s). Envie-o ao repositório ControleAlimentacao no GitHub, substituindo o anterior.';
+  document.getElementById('tk-copia').addEventListener('click', function(){
+    if (!tickets.length) return;
+    baixar('tickets-' + hoje() + '.json', JSON.stringify({ tipo: 'parex-tickets', versao: 1, gerado: Date.now(), minutas: minutas, tickets: tickets }, null, 1), 'application/json');
   });
-  setInterval(autoSyncGithub, INTERVALO_GH);
-  document.addEventListener('visibilitychange', function(){ autoSyncGithub(true); });
-  window.addEventListener('online', function(){ autoSyncGithub(true); });
-  renderGhInfo(); autoSyncGithub();
+
+  /* registros já enviados saem do aparelho depois de 60 dias (continuam no banco) */
+  registros = registros.filter(function(r){ return r && r.id && (!r.env || r.ts > Date.now() - 5184000000); });
+  salvarRegs();
+
+  function pulso(){ if (document.hidden) return; enviarPendentes(); if (telaAdm.classList.contains('ativo')) puxarAdm(); }
+  setInterval(pulso, 10000);
+  document.addEventListener('visibilitychange', pulso);
+  window.addEventListener('online', pulso);
 
   ctDia.value = hoje();
-  renderContab();
-  renderResumoVigia();
-
-  (function iniciarDados(){
-    try {
-      if (window.claude && claude.use) {
-        claude.use('db').then(function(d){
-          if (!d) { carregarLocal(); return; }
-          dbc = d;
-          armazBase = 'Tickets salvos na nuvem e compartilhados.';
-          d.collection('tickets').onSnapshot(function(snap){
-            tickets = snap.docs.map(function(x){ return x.data(); });
-            renderLista();
-          }, function(){ dbc = null; carregarLocal(); });
-          d.collection('registros').onSnapshot(function(snap){
-            regsNuvem = snap.docs.map(function(x){ return x.data(); });
-            renderContab(); renderResumoVigia();
-          }, function(){});
-        }).catch(carregarLocal);
-        return;
-      }
-    } catch (e) {}
-    carregarLocal();
-  })();
+  renderLista(); renderContab(); renderResumoVigia();
+  enviarPendentes();
 })();
 </script>
 </body>
