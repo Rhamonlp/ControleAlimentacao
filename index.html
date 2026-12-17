@@ -128,7 +128,14 @@ body{
 .scanner.flash video{filter:brightness(2.4)}
 .scanner.achou .aviso-foto,.scanner.digitando .aviso-foto{display:none}
 #tela-backup.ativo{align-items:flex-start}
-#nova-senha[hidden]{display:none}
+#nova-senha[hidden],#tk-desfazer[hidden]{display:none}
+#tela-adm .lista{grid-template-columns:minmax(0,1fr)}
+#tela-adm .acoes-c{flex-wrap:wrap}
+#tela-adm .acoes-c .btn{padding-left:12px;padding-right:12px}
+.btn-perigo{background:#b42318;color:#fff}
+.btn-perigo:disabled{opacity:.45;cursor:default}
+#form-apagar h2{margin:0;color:var(--navy);font-size:1.2rem}
+#form-apagar .campo{text-align:left;width:100%}
 #nova-senha{display:grid;gap:14px}
 .envio{margin:0;padding:10px 12px;border-radius:10px;background:#e6f4ea;color:#14532d;font-weight:600}
 .envio.espera{background:#fff1dc;color:#7a3e00}
@@ -539,6 +546,9 @@ body{
       </div>
       <div class="lista" id="lista"></div>
       <button type="button" class="btn btn-sec" id="tk-copia">Baixar cópia dos tickets</button>
+      <button type="button" class="btn btn-perigo" id="tk-apagar" disabled>Apagar todos os tickets</button>
+      <p class="dica ct-msg" id="tk-apagar-msg" role="status" aria-live="polite"></p>
+      <button type="button" class="btn btn-sec" id="tk-desfazer" hidden>Desfazer</button>
     </div>
   </div>
   <div class="modal" id="modal-ticket" role="dialog" aria-modal="true" aria-label="Ticket">
@@ -552,6 +562,19 @@ body{
     </div>
   </div>
 </section>
+<div class="modal" id="modal-apagar" role="dialog" aria-modal="true" aria-labelledby="ap-titulo">
+  <form class="cx" id="form-apagar" autocomplete="off" novalidate>
+    <h2 id="ap-titulo"></h2>
+    <p class="dica">Os tickets impressos param de funcionar na hora, em todos os celulares. Os registros de refeições continuam guardados.</p>
+    <div class="campo">
+      <label for="ap-conf">Digite APAGAR para confirmar</label>
+      <input id="ap-conf" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    </div>
+    <p class="erro" id="ap-erro" role="alert"></p>
+    <button type="submit" class="btn btn-perigo" id="ap-ok" disabled>Apagar todos</button>
+    <button type="button" class="btn btn-sec" id="ap-cancelar">Cancelar</button>
+  </form>
+</div>
 <div class="modal" id="modal-lote" role="dialog" aria-modal="true" aria-label="Tickets gerados">
   <div class="cx larga">
     <div class="nome no-print" id="lote-titulo" style="font-size:1.1rem;color:var(--navy);font-weight:700"></div>
@@ -896,6 +919,10 @@ body{
     return (t.usado && t.usado[r]) || 0;
   }
 
+  /* Noturno não recebe refeição aos domingos (o banco também confere) */
+  function folgaHoje(t){ return t.tipo === 'noturno' && new Date().getDay() === 0; }
+  var SEM_DOMINGO = 'Ticket Noturno não recebe refeição aos domingos.';
+
   var leituraId = 0;
   function naoEncontrado(texto, manual){
     vinfo.textContent = '';
@@ -957,11 +984,14 @@ body{
     topo.appendChild(el('span', 'selo t-' + t.tipo, tp ? tp.nome : t.tipo));
     vinfo.appendChild(topo);
     vinfo.appendChild(el('div', 'v-nome' + (t.nome ? '' : ' sem'), t.nome || SEM));
-    if (t.ilimitado) vinfo.appendChild(el('small', '', 'Ticket ilimitado: as refeições renovam todos os dias.'));
+    if (t.ilimitado) vinfo.appendChild(el('small', '', t.tipo === 'noturno' ? 'Ticket ilimitado: as refeições renovam de segunda a sábado.' : 'Ticket ilimitado: as refeições renovam todos os dias.'));
 
     var restam = 0;
     ORDEM.forEach(function(r){ if (t[r] > 0) restam += Math.max(0, t[r] - usadoDe(t, r)); });
-    vinfo.appendChild(restam > 0
+    var folga = folgaHoje(t);
+    vinfo.appendChild(folga
+      ? el('div', 'v-status v-no', 'Não recebe aos domingos')
+      : restam > 0
       ? el('div', 'v-status v-ok', 'Ticket válido')
       : el('div', 'v-status v-no', t.ilimitado ? 'Todas as refeições de hoje já foram usadas' : 'Todas as refeições já foram usadas'));
     if (aviso) vinfo.appendChild(el('small', '', aviso));
@@ -975,7 +1005,7 @@ body{
       txt.appendChild(el('small', '', (t.ilimitado ? 'Usado hoje ' : 'Usado ') + u + ' de ' + t[r] + (falta > 0 ? ' — restam ' + falta : (t.ilimitado ? ' — esgotado hoje' : ' — esgotado'))));
       lin.appendChild(txt);
       var b = el('button', 'btn btn-adm', 'Registrar'); b.type = 'button';
-      b.disabled = falta <= 0;
+      b.disabled = falta <= 0 || folga;
       b.addEventListener('click', function(){ registrarUso(t, r); });
       lin.appendChild(b);
       vinfo.appendChild(lin);
@@ -984,6 +1014,7 @@ body{
 
   var SEM_REDE = 'Sem internet: usando os dados salvos neste aparelho.';
   function registrarUso(t, r){
+    if (folgaHoje(t)) { mostrarTicketVigia(t, SEM_DOMINGO); return; }
     var reg = novoReg(t, r), id = ++leituraId;
     vinfo.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
     function mostrar(tk, aviso){ if (id === leituraId && scanner.classList.contains('achou')) mostrarTicketVigia(tk, aviso); }
@@ -996,7 +1027,8 @@ body{
       } else if (x.motivo === 'esgotado') {
         guardarTicket(x.ticket);
         mostrar(comPendentes(x.ticket), REFS[r] + (x.ticket.ilimitado ? ' já foi usado hoje.' : ' já está esgotado.'));
-      } else if (id === leituraId) naoEncontrado(t.numero, false);
+      } else if (x.motivo === 'domingo') mostrar(t, SEM_DOMINGO);
+      else if (id === leituraId) naoEncontrado(t.numero, false);
     }).catch(function(e){
       if (!e.rede) { mostrar(t, 'Não foi possível registrar. Tente de novo.'); return; }
       /* sem internet: guarda aqui e envia sozinho quando voltar */
@@ -1010,7 +1042,7 @@ body{
     novato:   { nome: 'Novato',   refs: ['cafe','almoco','janta'], info: 'Sem cartão alimentício ainda. Direito a café, almoço e janta.' },
     demitido: { nome: 'Demitido', refs: ['cafe','almoco','janta'], info: 'Será desligado da empresa. Direito a café, almoço e janta.' },
     atestado: { nome: 'Atestado', refs: ['cafe','almoco'], info: 'Está doente. Direito a café e almoço.' },
-    noturno:  { nome: 'Noturno',  refs: ['cafe','almoco'], info: 'No alojamento até as 14h. Direito a café e almoço.' }
+    noturno:  { nome: 'Noturno',  refs: ['cafe','almoco'], info: 'No alojamento até as 14h. Direito a café e almoço, de segunda a sábado. Não recebe aos domingos.' }
   };
   var REFS = { cafe: 'Café', almoco: 'Almoço', janta: 'Janta' };
   var ORDEM = ['cafe','almoco','janta'];
@@ -1028,6 +1060,7 @@ body{
   var inLote = document.getElementById('tk-lote');
   var btnGerar = document.getElementById('btn-gerar');
   var selFiltro = document.getElementById('filtro');
+  var btnApagar = document.getElementById('tk-apagar');
   var SEM = 'Sem colaborador';
 
   /* ---------- Banco online (Supabase) ---------- */
@@ -1123,7 +1156,7 @@ body{
 
   function chips(box, t){
     box.textContent = '';
-    if (t.ilimitado) box.appendChild(el('span', '', 'Todos os dias'));
+    if (t.ilimitado) box.appendChild(el('span', '', t.tipo === 'noturno' ? 'Segunda a sábado' : 'Todos os dias'));
     ORDEM.forEach(function(r){ if (t[r] > 0) box.appendChild(el('span', '', REFS[r] + ': ' + t[r] + (t.ilimitado ? '/dia' : ''))); });
   }
 
@@ -1212,6 +1245,8 @@ body{
     Object.keys(sel).forEach(function(k){ if (!existe[k]) delete sel[k]; });
     visiveis = ord;
     atualizarSel();
+    btnApagar.disabled = !todos.length;
+    btnApagar.textContent = 'Apagar todos os tickets' + (todos.length ? ' (' + todos.length + ')' : '');
     contagemEl.textContent = 'Tickets gerados (' + todos.length + ')' + (f !== 'todos' ? ' — mostrando ' + ord.length : '');
     armazEl.textContent = 'Tickets salvos online e iguais em todos os aparelhos.' + (semN ? ' ' + semN + ' sem colaborador.' : '');
     listaEl.textContent = '';
@@ -1935,6 +1970,44 @@ body{
         return puxarAdm();
       }).catch(function(){});
   }
+
+  /* ---------- Apagar todos os tickets ---------- */
+  var mdAp = document.getElementById('modal-apagar'), apConf = document.getElementById('ap-conf');
+  var apOk = document.getElementById('ap-ok'), apErro = document.getElementById('ap-erro');
+  var apMsg = document.getElementById('tk-apagar-msg'), btnDesf = document.getElementById('tk-desfazer');
+  var apagadosJuntos = null;
+  function fecharApagar(){ mdAp.classList.remove('ativo'); }
+  btnApagar.addEventListener('click', function(){
+    apConf.value = ''; apErro.textContent = ''; apOk.disabled = true;
+    document.getElementById('ap-titulo').textContent = 'Apagar todos os ' + tickets.length + ' tickets?';
+    mdAp.classList.add('ativo'); apConf.focus();
+  });
+  apConf.addEventListener('input', function(){ apOk.disabled = apConf.value.trim().toUpperCase() !== 'APAGAR'; });
+  document.getElementById('ap-cancelar').addEventListener('click', fecharApagar);
+  document.getElementById('btn-sair-adm').addEventListener('click', function(){
+    fecharApagar(); apagadosJuntos = null; btnDesf.hidden = true; apMsg.textContent = '';
+  });
+  mdAp.addEventListener('click', function(e){ if (e.target === mdAp) fecharApagar(); });
+  document.getElementById('form-apagar').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (apOk.disabled) return;
+    var lista = tickets.slice();
+    apOk.disabled = true; apErro.textContent = '';
+    adm('alim_adm_apagar', { p_numeros: lista.map(function(t){ return t.numero; }) }).then(function(){
+      apagadosJuntos = lista; btnDesf.hidden = false;
+      apMsg.textContent = lista.length + ' ticket(s) apagado(s). Se foi engano, toque em Desfazer antes de sair.';
+      fecharApagar();
+    }).catch(function(){ apOk.disabled = false; apErro.textContent = 'Não foi possível apagar. Verifique a internet e tente de novo.'; });
+  });
+  btnDesf.addEventListener('click', function(){
+    if (!apagadosJuntos) return;
+    var n = apagadosJuntos.length;
+    btnDesf.disabled = true;
+    salvarTickets(apagadosJuntos).then(function(){
+      apagadosJuntos = null; btnDesf.hidden = true; apMsg.textContent = n + ' ticket(s) de volta na lista.';
+    }).catch(function(){ apMsg.textContent = 'Não foi possível desfazer. Tente de novo.'; })
+      .then(function(){ btnDesf.disabled = false; });
+  });
 
   document.getElementById('tk-copia').addEventListener('click', function(){
     if (!tickets.length) return;
