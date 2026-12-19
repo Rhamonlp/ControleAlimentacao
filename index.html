@@ -363,6 +363,15 @@ body{
 #tela-adm .cartao .refs span{padding:3px 8px;font-size:.85rem}
 #tela-adm .acoes-c{gap:8px}
 #tela-adm .acoes-c .btn{min-height:44px;font-size:.9rem;padding:0 6px;flex:1 1 0;white-space:nowrap}
+#tela-adm .refs .bloq{background:#fbe5e3;color:#b3261e;font-weight:700}
+#tela-adm .cartao.parado{background:#fbf7f7}
+#tela-adm .btn.ativar{color:#0f6b4b;box-shadow:inset 0 0 0 2px #0f6b4b}
+#tela-adm .selbar{flex-wrap:wrap}
+.sel-acoes{display:flex;gap:8px;flex:1 0 100%}
+.sel-acoes[hidden]{display:none}
+#tela-adm .selbar .erro{flex:1 0 100%}
+.filtros .campo:last-child{grid-column:1/-1}
+#tela-adm .acoes-c{display:grid;grid-template-columns:1fr 1fr}
 #tela-adm .selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 102px);z-index:4;background:#f4f4f9;padding:8px 0;margin:-8px 0}
 #tela-adm .selbar .btn{font-size:.88rem;padding:0 8px}
 #tela-adm .mn-item{border-width:1px}
@@ -383,7 +392,13 @@ body{
   #tela-adm .selbar{justify-content:flex-start}
   #tela-adm .selbar .btn{flex:none;width:auto;padding:0 18px;font-size:.95rem}
   #lista{gap:6px!important}
-  #lista .cartao{display:grid;grid-template-columns:310px minmax(0,1fr) 190px 270px;align-items:center;gap:14px;padding:8px 14px}
+  .filtros{grid-template-columns:repeat(3,1fr)}
+  .filtros .campo:last-child{grid-column:auto}
+  .sel-acoes{flex:none}
+  #lista .cartao{display:grid;grid-template-columns:300px minmax(0,1fr) 392px;align-items:center;gap:4px 16px;padding:8px 14px}
+  #lista .cartao .l1,#lista .cartao .acoes-c{grid-row:1/3}
+  #lista .cartao .acoes-c{grid-column:3;grid-template-columns:repeat(4,1fr)}
+  #lista .cartao .nome,#lista .cartao .refs{grid-column:2}
   #lista .cartao .l1{flex-wrap:nowrap}
   #lista .vinc{grid-column:2/-1}
 }
@@ -546,14 +561,26 @@ body{
             <option value="com">Com colaborador</option>
           </select>
         </div>
+        <div class="campo">
+          <label for="filtro-sit">Situação</label>
+          <select id="filtro-sit">
+            <option value="">Ativos e bloqueados</option>
+            <option value="a">Só ativos</option>
+            <option value="b">Só bloqueados</option>
+          </select>
+        </div>
       </div>
       <p class="armaz" id="armaz"></p>
-      <p class="erro" id="tk-lista-msg" role="alert"></p>
     </div>
     <div class="selbar">
       <button type="button" class="btn btn-sec" id="btn-sel-todos">Selecionar todos</button>
       <button type="button" class="btn btn-sec" id="btn-sel-limpar">Limpar</button>
       <button type="button" class="btn btn-adm" id="btn-sel-imprimir" disabled>Imprimir (0)</button>
+      <div class="sel-acoes" id="sel-acoes" hidden>
+        <button type="button" class="btn btn-sec" id="btn-sel-bloquear">Bloquear selecionados</button>
+        <button type="button" class="btn btn-sec ativar" id="btn-sel-ativar">Ativar selecionados</button>
+      </div>
+      <p class="erro" id="tk-lista-msg" role="alert"></p>
     </div>
     <div class="lista" id="lista"></div>
     <button type="button" class="btn btn-sec" id="lista-mais" hidden>Mostrar mais</button>
@@ -1071,6 +1098,7 @@ body{
 
   /* Noturno não recebe refeição aos domingos (o banco também confere) */
   function folgaHoje(t){ return t.tipo === 'noturno' && new Date().getDay() === 0; }
+  var BLOQUEADO = 'Este ticket não pode ser usado. Fale com o ADM.';
   var SEM_DOMINGO = 'Ticket Noturno não recebe refeição aos domingos.';
 
   var leituraId = 0;
@@ -1143,7 +1171,9 @@ body{
     var restam = 0;
     ORDEM.forEach(function(r){ if (t[r] > 0) restam += Math.max(0, t[r] - usadoDe(t, r)); });
     var folga = folgaHoje(t);
-    vinfo.appendChild(folga
+    vinfo.appendChild(t.bloqueado
+      ? el('div', 'v-status v-no', 'Ticket bloqueado pelo ADM')
+      : folga
       ? el('div', 'v-status v-no', 'Não recebe aos domingos')
       : restam > 0
       ? el('div', 'v-status v-ok', 'Ticket válido')
@@ -1159,7 +1189,7 @@ body{
       txt.appendChild(el('small', '', (t.ilimitado ? 'Usado hoje ' : 'Usado ') + u + ' de ' + t[r] + (falta > 0 ? ' — restam ' + falta : (t.ilimitado ? ' — esgotado hoje' : ' — esgotado'))));
       lin.appendChild(txt);
       var b = comIcone(el('button', 'btn btn-adm', 'Registrar'), 'certo'); b.type = 'button';
-      b.disabled = falta <= 0 || folga;
+      b.disabled = falta <= 0 || folga || !!t.bloqueado;
       b.addEventListener('click', function(){ registrarUso(t, r); });
       var meu = meuRegistro(t.numero, r);
       var acs = el('div', 'v-acoes');
@@ -1204,6 +1234,7 @@ body{
 
   var SEM_REDE = 'Sem internet: usando os dados salvos neste aparelho.';
   function registrarUso(t, r){
+    if (t.bloqueado) { mostrarTicketVigia(t, BLOQUEADO); return; }
     if (folgaHoje(t)) { mostrarTicketVigia(t, SEM_DOMINGO); return; }
     var reg = novoReg(t, r), id = ++leituraId;
     vinfo.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
@@ -1217,6 +1248,8 @@ body{
       } else if (x.motivo === 'esgotado') {
         guardarTicket(x.ticket);
         mostrar(comPendentes(x.ticket), REFS[r] + (x.ticket.ilimitado ? ' já foi usado hoje.' : ' já está esgotado.'));
+      } else if (x.motivo === 'bloqueado') {
+        guardarTicket(x.ticket); mostrar(comPendentes(x.ticket), BLOQUEADO);
       } else if (x.motivo === 'domingo') mostrar(t, SEM_DOMINGO);
       else if (id === leituraId) naoEncontrado(t.numero, false);
     }).catch(function(e){
@@ -1354,6 +1387,7 @@ body{
 
   function chips(box, t){
     box.textContent = '';
+    if (t.bloqueado) box.appendChild(el('span', 'bloq', 'Bloqueado'));
     if (t.ilimitado) box.appendChild(el('span', '', t.tipo === 'noturno' ? 'Segunda a sábado' : 'Todos os dias'));
     ORDEM.forEach(function(r){ if (t[r] > 0) box.appendChild(el('span', '', REFS[r] + ': ' + t[r] + (t.ilimitado ? '/dia' : ''))); });
   }
@@ -1418,6 +1452,8 @@ body{
   selFiltro.addEventListener('change', filtrou);
   selTipoF.addEventListener('change', filtrou);
   inBusca.addEventListener('input', filtrou);
+  var selSit = document.getElementById('filtro-sit');
+  selSit.addEventListener('change', filtrou);
   btnMais.addEventListener('click', function(){ limite += PASSO; renderLista(); });
   document.getElementById('lix-mais').addEventListener('click', function(){ limiteLix += PASSO; renderLixeira(); });
   function semAcento(v){ return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
@@ -1434,11 +1470,27 @@ body{
   }
 
   var btnSelImp = document.getElementById('btn-sel-imprimir');
+  var selAcoes = document.getElementById('sel-acoes');
+  function bloquear(nums, sim){
+    msgLista.textContent = '';
+    return adm('alim_adm_bloquear', { p_numeros: nums, p_bloquear: sim }).catch(function(e){
+      msgLista.textContent = 'Não foi possível ' + (sim ? 'bloquear' : 'ativar') + '. Verifique a internet e tente de novo.'; throw e;
+    });
+  }
+  [['btn-sel-bloquear', true], ['btn-sel-ativar', false]].forEach(function(x){
+    var b = document.getElementById(x[0]);
+    b.addEventListener('click', function(){
+      b.disabled = true;
+      bloquear(Object.keys(sel), x[1]).then(function(){ sel = {}; renderLista(); }).catch(function(){})
+        .then(function(){ b.disabled = false; });
+    });
+  });
   function nSel(){ return Object.keys(sel).length; }
   function atualizarSel(){
     var n = nSel();
     btnSelImp.textContent = 'Imprimir (' + n + ')';
     btnSelImp.disabled = n === 0;
+    selAcoes.hidden = n === 0;
   }
   document.getElementById('btn-sel-todos').addEventListener('click', function(){
     visiveis.forEach(function(t){ sel[t.numero] = true; });
@@ -1459,10 +1511,11 @@ body{
     opcoesTipo();
     var f = selFiltro.value, ft = selTipoF.value, q = semAcento(inBusca.value).trim(), qn = q.replace(/\s/g, '');
     var ord = todos.filter(function(t){
-      return (f === 'sem' ? !t.nome : f === 'com' ? !!t.nome : true) && (!ft || t.tipo === ft) &&
+      return (f === 'sem' ? !t.nome : f === 'com' ? !!t.nome : true) && (!ft || t.tipo === ft) && (!selSit.value || (selSit.value === 'b') === !!t.bloqueado) &&
         (!q || t.numero.indexOf(qn) > -1 || semAcento(t.nome).indexOf(q) > -1);
     });
     var semN = todos.filter(function(t){ return !t.nome; }).length;
+    var nBl = todos.filter(function(t){ return t.bloqueado; }).length;
     var existe = {}; todos.forEach(function(t){ existe[t.numero] = true; });
     Object.keys(sel).forEach(function(k){ if (!existe[k]) delete sel[k]; });
     visiveis = ord;
@@ -1470,13 +1523,13 @@ body{
     btnApagar.disabled = !todos.length;
     btnApagar.textContent = 'Apagar todos os tickets' + (todos.length ? ' (' + todos.length + ')' : '');
     contagemEl.textContent = 'Tickets (' + todos.length + ')';
-    armazEl.textContent = ord.length !== todos.length ? ord.length + ' encontrado(s).' : semN ? semN + ' sem colaborador.' : '';
+    armazEl.textContent = ord.length !== todos.length ? ord.length + ' encontrado(s).' : [semN ? semN + ' sem colaborador' : '', nBl ? nBl + ' bloqueado(s)' : ''].filter(Boolean).join(' · ');
     btnMais.hidden = ord.length <= limite;
     btnMais.textContent = 'Mostrar mais (' + (ord.length - limite) + ' restantes)';
     listaEl.textContent = '';
     if (!ord.length) { listaEl.appendChild(el('p', 'dica', todos.length ? 'Nenhum ticket encontrado. Mude a busca ou os filtros.' : 'Nenhum ticket ainda. Crie o primeiro na aba Novo.')); return; }
     ord.slice(0, limite).forEach(function(t){
-      var c = el('div', 'cartao' + (sel[t.numero] ? ' marcado' : ''));
+      var c = el('div', 'cartao' + (sel[t.numero] ? ' marcado' : '') + (t.bloqueado ? ' parado' : ''));
       var l1 = el('div', 'l1');
       var esq = el('div', 'esq');
       var cb = document.createElement('input');
@@ -1522,7 +1575,10 @@ body{
         nomeEl.replaceWith(box); ac.style.display = 'none';
         inp.focus();
       });
-      ac.appendChild(bqr); ac.appendChild(bvi); ac.appendChild(bex); c.appendChild(ac);
+      var bbl = el('button', 'btn btn-sec', t.bloqueado ? 'Ativar' : 'Bloquear'); bbl.type = 'button';
+      if (t.bloqueado) bbl.classList.add('ativar');
+      bbl.addEventListener('click', function(){ bbl.disabled = true; bloquear([t.numero], !t.bloqueado).catch(function(){ bbl.disabled = false; }); });
+      ac.appendChild(bqr); ac.appendChild(bvi); ac.appendChild(bbl); ac.appendChild(bex); c.appendChild(ac);
       listaEl.appendChild(c);
     });
   }
@@ -2191,7 +2247,7 @@ body{
     salvarLocal();
     /* a lista só é redesenhada quando um ticket muda, para não atrapalhar quem está digitando */
     var st = JSON.stringify([tickets, lixeira].map(function(l){ return l.map(function(t){
-      return [t.numero, t.nome, t.tipo, t.cafe, t.almoco, t.janta, t.ilimitado]; }).sort(); }));
+      return [t.numero, t.nome, t.tipo, t.cafe, t.almoco, t.janta, t.ilimitado, t.bloqueado]; }).sort(); }));
     if (st !== sigTk) { sigTk = st; renderLista(); renderLixeira(); }
     renderContab();
   }

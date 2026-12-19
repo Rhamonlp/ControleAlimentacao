@@ -11,7 +11,8 @@ create table public.alim_tickets (
   ilimitado boolean not null default false,
   criado bigint not null,
   tipo_nome text, tipo_cor text, tipo_refs jsonb,
-  apagado_em timestamptz
+  apagado_em timestamptz,
+  bloqueado_em timestamptz
 );
 create table public.alim_minutas (
   id text primary key check (id ~ '^m_[a-z0-9]{3,20}$'),
@@ -67,7 +68,7 @@ create trigger alim_mudou after insert or update or delete on public.alim_regist
 create function public.alim_i_ticket(t public.alim_tickets) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_strip_nulls(jsonb_build_object(
     'numero', t.numero, 'nome', t.nome, 'tipo', t.tipo, 'cafe', t.cafe, 'almoco', t.almoco, 'janta', t.janta,
-    'ilimitado', t.ilimitado, 'criado', t.criado, 'diaUso', case when t.ilimitado then public.alim_i_hoje()::text else '' end,
+    'ilimitado', t.ilimitado, 'bloqueado', t.bloqueado_em is not null, 'criado', t.criado, 'diaUso', case when t.ilimitado then public.alim_i_hoje()::text else '' end,
     'tipoNome', t.tipo_nome, 'tipoCor', t.tipo_cor, 'tipoRefs', t.tipo_refs,
     'apagadoEm', (extract(epoch from t.apagado_em) * 1000)::bigint,
     'usado', (select jsonb_build_object('cafe', count(*) filter (where r.ref = 'cafe'),
@@ -106,6 +107,9 @@ begin
   if not found then return jsonb_build_object('ok', false, 'motivo', 'inexistente'); end if;
   select * into r from public.alim_registros where id = p_id;
   if not found then
+    if t.bloqueado_em is not null then
+      return jsonb_build_object('ok', false, 'motivo', 'bloqueado', 'ticket', public.alim_i_ticket(t));
+    end if;
     -- Noturno não recebe aos domingos
     if t.tipo = 'noturno' and extract(dow from public.alim_i_hoje()) = 0 then
       return jsonb_build_object('ok', false, 'motivo', 'domingo');
@@ -234,6 +238,14 @@ create function public.alim_adm_apagar(p_token text, p_numeros text[]) returns v
 begin
   perform public.alim_i_exigir(p_token);
   update public.alim_tickets set apagado_em = now() where numero = any(p_numeros) and apagado_em is null;
+end $$;
+
+-- Ticket bloqueado continua na lista, mas o vigia não consegue registrar.
+create function public.alim_adm_bloquear(p_token text, p_numeros text[], p_bloquear boolean) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.alim_i_exigir(p_token);
+  update public.alim_tickets set bloqueado_em = case when p_bloquear then now() end
+  where numero = any(p_numeros) and apagado_em is null and (bloqueado_em is not null) <> p_bloquear;
 end $$;
 
 create function public.alim_adm_minuta(p_token text, p_dados jsonb, p_apagar boolean, p_nova boolean) returns void language plpgsql security definer set search_path = '' as $$
