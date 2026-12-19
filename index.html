@@ -367,6 +367,9 @@ body{
 #tela-adm .cartao.parado{background:#fbf7f7}
 #tela-adm .btn.ativar{color:#0f6b4b;box-shadow:inset 0 0 0 2px #0f6b4b}
 #tela-adm .selbar{flex-wrap:wrap}
+#tela-adm .vinc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tela-adm .vinc input{grid-column:1/-1;width:100%;box-sizing:border-box;border:1px solid #8d8da3;background:#fff;color:#1a1a1a}
+#tela-adm .vinc input:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(28,26,110,.2)}
 .sel-acoes{display:flex;gap:8px;flex:1 0 100%}
 .sel-acoes[hidden]{display:none}
 #tela-adm .selbar .erro{flex:1 0 100%}
@@ -400,7 +403,8 @@ body{
   #lista .cartao .acoes-c{grid-column:3;grid-template-columns:repeat(4,1fr)}
   #lista .cartao .nome,#lista .cartao .refs{grid-column:2}
   #lista .cartao .l1{flex-wrap:nowrap}
-  #lista .vinc{grid-column:2/-1}
+  #lista .cartao .vinc{grid-column:2/-1;grid-template-columns:minmax(0,1fr) 120px 120px}
+  #lista .cartao .vinc input{grid-column:auto}
 }
 </style>
 </head>
@@ -1567,11 +1571,19 @@ body{
         function gravar(){
           var v = inp.value.trim();
           var c2 = {}; for (var k in t) c2[k] = t[k]; c2.nome = v;
-          atualizar(c2).catch(function(){ msgLista.textContent = 'Não foi possível atualizar o ticket.'; });
+          if (v === (t.nome || '')) { renderLista(); return; }
+          ok.disabled = inp.disabled = true; box.classList.add('salvando'); msgLista.textContent = '';
+          atualizar(c2).catch(function(){
+            ok.disabled = inp.disabled = false; box.classList.remove('salvando');
+            msgLista.textContent = 'Não foi possível salvar o nome. Verifique a internet e tente de novo.';
+          });
         }
         ok.addEventListener('click', gravar);
-        inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); gravar(); } });
-        box.appendChild(inp); box.appendChild(ok);
+        inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); gravar(); } else if (e.key === 'Escape') renderLista(); });
+        inp.maxLength = 80; inp.autocomplete = 'off';
+        var can = el('button', 'btn btn-sec', 'Cancelar'); can.type = 'button';
+        can.addEventListener('click', function(){ renderLista(); });
+        box.appendChild(inp); box.appendChild(ok); box.appendChild(can);
         nomeEl.replaceWith(box); ac.style.display = 'none';
         inp.focus();
       });
@@ -2248,7 +2260,8 @@ body{
     /* a lista só é redesenhada quando um ticket muda, para não atrapalhar quem está digitando */
     var st = JSON.stringify([tickets, lixeira].map(function(l){ return l.map(function(t){
       return [t.numero, t.nome, t.tipo, t.cafe, t.almoco, t.janta, t.ilimitado, t.bloqueado]; }).sort(); }));
-    if (st !== sigTk) { sigTk = st; renderLista(); renderLixeira(); }
+    /* alguém digitando um nome: redesenha depois, para não apagar o que foi escrito */
+    if (st !== sigTk && !listaEl.querySelector('.vinc:not(.salvando)')) { sigTk = st; renderLista(); renderLixeira(); }
     renderContab();
   }
   function puxarAdm(){
