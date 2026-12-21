@@ -264,3 +264,44 @@ do $$ declare f record; begin
     if f.proname not like 'alim\_i\_%' then execute format('grant execute on function %s to anon', f.s); end if;
   end loop;
 end $$;
+-- App offline: o celular do vigia baixa a lista de tickets com o código do posto.
+alter table public.alim_config add column if not exists codigo_posto text;
+update public.alim_config set codigo_posto = upper(substr(translate(encode(extensions.gen_random_bytes(12), 'base64'), '+/=01OIl', ''), 1, 8)) where codigo_posto is null;
+
+-- Uso visto pelo vigia: sem os registros deste aparelho (ele soma os seus)
+create or replace function public.alim_i_ticket_vigia(t public.alim_tickets, p_disp text) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_strip_nulls(jsonb_build_object(
+    'numero', t.numero, 'nome', t.nome, 'tipo', t.tipo, 'cafe', t.cafe, 'almoco', t.almoco, 'janta', t.janta,
+    'ilimitado', t.ilimitado, 'bloqueado', t.bloqueado_em is not null, 'criado', t.criado,
+    'diaUso', case when t.ilimitado then public.alim_i_hoje()::text else '' end,
+    'tipoNome', t.tipo_nome, 'tipoCor', t.tipo_cor, 'tipoRefs', t.tipo_refs,
+    'usado', (select jsonb_build_object('cafe', count(*) filter (where r.ref = 'cafe'),
+                'almoco', count(*) filter (where r.ref = 'almoco'), 'janta', count(*) filter (where r.ref = 'janta'))
+              from public.alim_registros r
+              where r.numero = t.numero and r.desmarcado_em is null and r.disp <> coalesce(p_disp, '')
+                and (not t.ilimitado or r.dia = public.alim_i_hoje()))))
+$$;
+
+create or replace function public.alim_vigia_lista(p_codigo text, p_disp text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.alim_config where codigo_posto = upper(replace(coalesce(p_codigo, ''), ' ', ''))) then
+    return jsonb_build_object('ok', false, 'motivo', 'codigo');
+  end if;
+  return jsonb_build_object('ok', true, 'agora', (extract(epoch from now()) * 1000)::bigint,
+    'tickets', coalesce((select jsonb_agg(public.alim_i_ticket_vigia(t, p_disp)) from public.alim_tickets t where t.apagado_em is null), '[]'));
+end $$;
+
+create or replace function public.alim_adm_codigo(p_token text, p_novo boolean) returns text language plpgsql security definer set search_path = '' as $$
+declare c text;
+begin
+  perform public.alim_i_exigir(p_token);
+  if p_novo then
+    update public.alim_config set codigo_posto = upper(substr(translate(encode(extensions.gen_random_bytes(12), 'base64'), '+/=01OIl', ''), 1, 8)) where id = 1;
+  end if;
+  select codigo_posto into c from public.alim_config where id = 1;
+  return c;
+end $$;
+
+revoke all on function public.alim_i_ticket_vigia(public.alim_tickets, text) from public, anon, authenticated;
+revoke all on function public.alim_vigia_lista(text, text), public.alim_adm_codigo(text, boolean) from public, anon, authenticated;
+grant execute on function public.alim_vigia_lista(text, text), public.alim_adm_codigo(text, boolean) to anon;
