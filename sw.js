@@ -1,6 +1,6 @@
 /* Parex · Controle de alimentação: guarda o app no celular para abrir sem internet.
    Abre sempre o que está salvo e busca a versão nova em segundo plano. */
-var CACHE = 'parex-app-4';
+var CACHE = 'parex-app-5';
 var ARQUIVOS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'];
@@ -17,7 +17,7 @@ self.addEventListener('install', function(e){
 
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(ks){
-    return Promise.all(ks.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));
+    return Promise.all(ks.filter(function(k){ return k !== CACHE && k !== 'parex-fotos'; }).map(function(k){ return caches.delete(k); }));
   }).then(function(){ return self.clients.claim(); }));
 });
 

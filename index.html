@@ -423,6 +423,7 @@ body{
 .al-sug:empty{display:none}
 .al-sug .btn{display:flex;gap:10px;align-items:center;justify-content:flex-start;text-align:left}
 .vinc{flex-wrap:wrap}
+.v-foto{display:block;width:160px;height:160px;margin:8px auto;border-radius:14px;object-fit:cover}
 </style>
 </head>
 <body>
@@ -1276,7 +1277,10 @@ body{
     topo.appendChild(el('span', 'num', fmt(t.numero)));
     topo.appendChild(el('span', 'selo t-' + t.tipo, tp ? tp.nome : t.tipo));
     vinfo.appendChild(topo);
+    var ft = fotosVg[t.numero];
+    if (ft) { var im = el('img', 'v-foto'); im.src = ft.f; im.alt = 'Foto de ' + (t.nome || 'colaborador'); vinfo.appendChild(im); }
     vinfo.appendChild(el('div', 'v-nome' + (t.nome ? '' : ' sem'), t.nome || SEM));
+    if (ft && ft.q) vinfo.appendChild(el('small', '', 'Quarto ' + ft.q));
     if (t.ilimitado) vinfo.appendChild(el('small', '', t.tipo === 'noturno' ? 'Ticket ilimitado: as refeições renovam de segunda a sábado.' : 'Ticket ilimitado: as refeições renovam todos os dias.'));
 
     var restam = 0;
@@ -1776,6 +1780,33 @@ body{
   var KCOD = 'parex_codigo', KLISTA = 'parex_lista';
   var codigoPosto = lerTxt(KCOD), codigoInvalido = false, listaTk = lerJson(KLISTA, null), baixando = null, ultimaLista = 0;
   if (listaTk && !Array.isArray(listaTk.tickets)) listaTk = null;
+  /* Fotos guardadas no celular do vigia, para aparecerem mesmo sem internet */
+  var fotosVg = {}, baixandoFotos = false, FOTOS = 'parex-fotos';
+  var fotosLidas = window.caches ? caches.open(FOTOS).then(function(c){ return c.match('/fotos-vigia'); })
+    .then(function(r){ return r ? r.json() : {}; }).then(function(j){ fotosVg = j; }).catch(function(){}) : Promise.resolve();
+  function limparFotos(){ fotosVg = {}; if (window.caches) caches.delete(FOTOS).catch(function(){}); }
+  function baixarFotos(){
+    if (baixandoFotos || !codigoPosto) return;
+    baixandoFotos = true;
+    var cod = codigoPosto, novo = {}, falta = [];
+    fotosLidas.then(function(){ return rpc('alim_vigia_fotos', { p_codigo: cod }); }).then(function(x){
+      if (!x.ok) return;
+      Object.keys(x.itens).forEach(function(n){
+        var i = x.itens[n], a = fotosVg[n];
+        if (a && a.h === i.h) novo[n] = { h: i.h, q: i.q, f: a.f }; else falta.push(n);
+      });
+      var p = Promise.resolve();
+      for (var k = 0; k < falta.length; k += 40) (function(lote){
+        p = p.then(function(){ return rpc('alim_vigia_fotos', { p_codigo: cod, p_numeros: lote }); })
+          .then(function(y){ for (var n in y.itens) novo[n] = y.itens[n]; });
+      })(falta.slice(k, k + 40));
+      return p.then(function(){
+        if (cod !== codigoPosto) return;
+        fotosVg = novo;
+        if (window.caches) return caches.open(FOTOS).then(function(c){ return c.put('/fotos-vigia', new Response(JSON.stringify(novo))); });
+      });
+    }).catch(function(){}).then(function(){ baixandoFotos = false; });
+  }
   function baixarLista(novo){
     var cod = novo || codigoPosto;
     if (!cod) return Promise.reject(new Error('codigo'));
@@ -1783,13 +1814,14 @@ body{
     ultimaLista = Date.now();
     var p = rpc('alim_vigia_lista', { p_codigo: cod, p_disp: disp }).then(function(x){
       if (!x.ok) {
-        if (cod === codigoPosto) { codigoPosto = ''; codigoInvalido = true; listaTk = null; gravarTxt(KCOD, ''); try { localStorage.removeItem(KLISTA); } catch (e) {} }
+        if (cod === codigoPosto) { codigoPosto = ''; codigoInvalido = true; listaTk = null; gravarTxt(KCOD, ''); limparFotos(); try { localStorage.removeItem(KLISTA); } catch (e) {} }
         throw new Error('codigo');
       }
       codigoPosto = cod; codigoInvalido = false; gravarTxt(KCOD, cod);
       listaTk = { baixada: Date.now(), tickets: x.tickets };
       gravarJson(KLISTA, listaTk);
       renderResumoVigia();
+      baixarFotos();
     });
     if (!novo) { baixando = p; p.then(function(){ baixando = null; }, function(){ baixando = null; }); }
     return p;
