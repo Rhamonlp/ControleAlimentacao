@@ -418,6 +418,11 @@ body{
 }
 #pn-aloj textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c9c9d6;border-radius:10px}
 #pn-aloj .lado{flex-wrap:wrap;align-items:center}
+.al-foto{border-radius:10px;object-fit:cover;align-self:center;flex:none}
+.al-sug{display:grid;gap:6px;flex-basis:100%}
+.al-sug:empty{display:none}
+.al-sug .btn{display:flex;gap:10px;align-items:center;justify-content:flex-start;text-align:left}
+.vinc{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -739,11 +744,14 @@ body{
   <div class="painel" id="pn-aloj" role="tabpanel" aria-labelledby="aba-aloj">
     <div class="bloco">
       <h2>Colaboradores do alojamento</h2>
+      <div class="campo"><label for="al-backup">Importar do sistema do alojamento (arquivo de backup .json)</label><input id="al-backup" type="file" accept=".json"></div>
+      <label class="chk"><input type="checkbox" id="al-gerar"> Gerar ticket de novato para quem está sem cartão</label>
       <div class="campo"><label for="al-aloj">Alojamento</label><input id="al-aloj" type="text" maxlength="80" list="al-nomes" placeholder="Ex.: Av. Sete de Setembro"><datalist id="al-nomes"></datalist></div>
       <div class="campo"><label for="al-texto">Cole da planilha, ou digite um por linha: Nome; Quarto</label><textarea id="al-texto" rows="5" placeholder="João da Silva; A15"></textarea></div>
       <div class="campo"><label for="al-arq">Ou escolha um arquivo CSV</label><input id="al-arq" type="file" accept=".csv,.txt"></div>
       <label class="chk"><input type="checkbox" id="al-novato"> São novatos (gerar ticket para quem não tem)</label>
       <button type="button" class="btn btn-adm" id="al-importar">Adicionar colaboradores</button>
+      <div class="campo"><label for="al-fotos">Fotos (o nome do arquivo é o nome do colaborador)</label><input id="al-fotos" type="file" accept="image/*" multiple></div>
       <p class="dica ct-msg" id="al-msg" role="status" aria-live="polite"></p>
     </div>
     <div class="bloco"><div class="campo"><label for="al-busca">Buscar por nome, quarto ou alojamento</label><input id="al-busca" type="search" autocomplete="off"></div></div>
@@ -1447,6 +1455,7 @@ body{
   function salvarTickets(lista, somenteNovos){
     return adm('alim_adm_salvar', { p_tickets: lista, p_novos: !!somenteNovos }).then(function(nums){
       if (nums.length !== lista.length) throw new Error('parcial');
+      alVincular(lista);
     });
   }
   function remover(num){ return adm('alim_adm_apagar', { p_numeros: [num] }); }
@@ -1489,6 +1498,9 @@ body{
     selo.textContent = TIPOS[t.tipo].nome;
     selo.className = 'selo t-' + t.tipo;
     chips(document.getElementById('m-refs'), t);
+    var velha = modal.querySelector('.al-foto'); if (velha) velha.remove();
+    var donos = alPorNome(t.nome), dono = donos.filter(function(c){ return c.numero === t.numero; })[0] || (donos.length === 1 ? donos[0] : null);
+    if (dono && dono.foto) mn.parentNode.insertBefore(alImg(dono.foto, 96), mn);
     modal.classList.add('ativo');
   }
   function fecharModal(){ modal.classList.remove('ativo'); }
@@ -2374,7 +2386,7 @@ body{
     /* alguém digitando um nome: redesenha depois, para não apagar o que foi escrito */
     if (st !== sigTk && !listaEl.querySelector('.vinc:not(.salvando)')) { sigTk = st; renderLista(); renderLixeira(); }
     renderContab();
-    if (!document.getElementById('pn-aloj').hidden) alojCarregar();
+    if (!document.getElementById('pn-aloj').hidden || !alCarregado) alojCarregar();
   }
   function puxarAdm(){
     if (!token) return Promise.resolve();
@@ -2477,14 +2489,23 @@ body{
   if (codigoPosto) baixarLista().catch(function(){});
 
   /* ---------- Colaboradores do alojamento ---------- */
-  var alColabs = [], alHoje = [];
+  var alColabs = [], alHoje = [], alCarregado = false, alCache = {};
   function alEl(id){ return document.getElementById('al-' + id); }
   function alAviso(t){ alEl('msg').textContent = t; }
   function alErro(){ alAviso('Não foi possível salvar. Verifique a internet e tente de novo.'); renderAloj(); }
   function alojCarregar(){
     if (!token) return;
     rpc('alim_adm_colabs', { p_token: token }).then(function(d){
-      alColabs = d.colabs; alHoje = d.hoje; renderAloj();
+      alColabs = d.colabs; alHoje = d.hoje; alCarregado = true;
+      var falta = alColabs.filter(function(c){ return c.fv && !alCache[c.fv]; });
+      function aplicar(){ alColabs.forEach(function(c){ c.foto = alCache[c.fv] || null; }); renderAloj(); }
+      aplicar();
+      var p = Promise.resolve();
+      for (var i = 0; i < falta.length; i += 60) (function(lote){
+        p = p.then(function(){ return rpc('alim_adm_fotos', { p_token: token, p_ids: lote.map(function(c){ return c.id; }) }); })
+          .then(function(f){ lote.forEach(function(c){ if (f[c.id]) alCache[c.fv] = f[c.id]; }); aplicar(); });
+      })(falta.slice(i, i + 60));
+      return p;
     }).catch(function(e){
       if (e.message === 'sessao') sessaoVencida();
       else alAviso(e.rede ? 'Sem conexão.' : 'Falta rodar o arquivo alojamento.sql no Supabase.');
@@ -2545,7 +2566,15 @@ body{
   function alCartao(c){
     var card = el('div', 'bloco');
     card.appendChild(el('h2', '', (c.quarto ? c.quarto + ' · ' : '') + c.nome));
-    var t = tickets.filter(function(x){ return x.numero === c.numero; })[0];
+    if (c.foto) card.appendChild(alImg(c.foto, 72));
+    var fa = document.createElement('input'); fa.type = 'file'; fa.accept = 'image/*'; fa.hidden = true;
+    fa.addEventListener('change', function(){ if (fa.files[0]) alFoto(c, fa.files[0]).then(alojCarregar).catch(alErroFoto); });
+    var fb = el('button', 'btn btn-sec', c.foto ? 'Trocar foto' : 'Adicionar foto'); fb.type = 'button';
+    fb.addEventListener('click', function(){ fa.click(); });
+    card.appendChild(fb); card.appendChild(fa);
+    var t = tickets.filter(function(x){ return x.numero === c.numero && semAcento(x.nome) === semAcento(c.nome); })[0];
+    if (c.chapa) card.appendChild(el('p', 'dica', 'Chapa ' + c.chapa + ' · ' + c.funcao + (c.cartao ? ' · Cartão ✓' : ' · Sem cartão')));
+    if (c.cartao && t && t.tipo === 'novato' && !t.bloqueado) card.appendChild(el('p', 'erro', 'Já recebeu o cartão: confira se o ticket deve ser bloqueado.'));
     card.appendChild(el('p', 'dica', c.alojamento + ' · ' + (!t ? 'Sem ticket' : TIPOS[t.tipo] ? TIPOS[t.tipo].nome + ' · ' + fmt(t.numero) + (t.bloqueado ? ' · Bloqueado' : '') : fmt(t.numero))));
     var ac = el('div', 'lado');
     if (!t) alBotao(ac, 'Gerar ticket novato', 'btn-adm', function(){
@@ -2609,6 +2638,125 @@ body{
       var t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { t = new TextDecoder('windows-1252').decode(b); }
       alEl('texto').value = t.replace(/^\ufeff/, '');
     });
+  });
+
+  /* ---------- Fotos ---------- */
+  function alPorNome(nome){ return alColabs.filter(function(c){ return semAcento(c.nome) === semAcento(nome); }); }
+  function alImg(src, lado){
+    var i = document.createElement('img'); i.src = src; i.alt = ''; i.className = 'al-foto';
+    i.style.width = i.style.height = lado + 'px'; return i;
+  }
+  /* Recorta um quadrado e reduz para 128 px antes de enviar */
+  function alReduzir(src){
+    return new Promise(function(ok, falha){
+      var img = new Image();
+      img.onload = function(){
+        var cv = document.createElement('canvas'), m = Math.min(img.width, img.height);
+        cv.width = cv.height = 128;
+        cv.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 128, 128);
+        ok(cv.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = function(){ falha(new Error('imagem')); };
+      img.src = src;
+    });
+  }
+  function alFoto(c, arq){
+    var url = URL.createObjectURL(arq);
+    return alReduzir(url).then(function(foto){ URL.revokeObjectURL(url); return rpc('alim_adm_colab_foto', { p_token: token, p_id: c.id, p_foto: foto }); });
+  }
+  function alErroFoto(){ alAviso('Não foi possível enviar a foto. Verifique a internet, o formato (JPG ou PNG) e se o fotos.sql foi rodado.'); }
+  alEl('fotos').addEventListener('change', function(){
+    var inp = this, fora = [], ok = 0, p = Promise.resolve();
+    Array.prototype.forEach.call(inp.files, function(f){
+      var donos = alPorNome(f.name.replace(/\.[^.]+$/, '').replace(/[_\s]+/g, ' ').trim());
+      if (donos.length !== 1) { fora.push(f.name); return; }
+      p = p.then(function(){ return alFoto(donos[0], f).then(function(){ ok++; }, function(){ fora.push(f.name); }); });
+    });
+    alAviso('Enviando fotos…');
+    p.then(function(){
+      inp.value = '';
+      alAviso(ok + ' foto(s) salvas.' + (fora.length ? ' Não entraram (nome não encontrado, repetido ou erro no envio): ' + fora.join(', ') : ''));
+      alojCarregar();
+    });
+  });
+  /* Sugestões com foto ao digitar o nome para vincular ao ticket */
+  function alSugerir(e){
+    var inp = e.target;
+    if (!inp.matches || !(inp.matches('#tk-nome, #rs-nome, .vinc input'))) return;
+    var box = inp.nextElementSibling;
+    if (!box || box.className !== 'al-sug') { box = el('div', 'al-sug'); inp.parentNode.insertBefore(box, inp.nextSibling); }
+    box.textContent = '';
+    var q = semAcento(inp.value).trim();
+    if (!q) return;
+    alColabs.filter(function(c){ return semAcento(c.nome + ' ' + c.quarto).indexOf(q) > -1; }).slice(0, 6).forEach(function(c){
+      var b = el('button', 'btn btn-sec'); b.type = 'button';
+      if (c.foto) b.appendChild(alImg(c.foto, 44));
+      b.appendChild(el('span', '', c.nome + (c.quarto ? ' · ' + c.quarto : '') + ' · ' + c.alojamento));
+      b.addEventListener('pointerdown', function(ev){ ev.preventDefault(); });
+      b.addEventListener('click', function(){ inp.value = c.nome; box.textContent = ''; });
+      box.appendChild(b);
+    });
+  }
+  function alVincular(lista){
+    var liga = [];
+    lista.forEach(function(t){
+      var d = alPorNome(t.nome);
+      if (d.length !== 1 || d[0].numero === t.numero) return;
+      var atual = tickets.some(function(x){ return x.numero === d[0].numero && semAcento(x.nome) === semAcento(d[0].nome); });
+      if (!atual) liga.push({ nome: d[0].nome, alojamento: d[0].alojamento, quarto: d[0].quarto, numero: t.numero });
+    });
+    if (liga.length) adm('alim_adm_colab_salvar', { p_lista: liga }).then(alojCarregar).catch(alErro);
+  }
+  document.addEventListener('input', alSugerir);
+  document.addEventListener('focusout', function(e){
+    var b = e.target.nextElementSibling;
+    if (b && b.className === 'al-sug') setTimeout(function(){ if (document.activeElement !== e.target && !b.contains(document.activeElement)) b.textContent = ''; }, 200);
+  });
+
+  /* ---------- Importar o backup do sistema do alojamento ---------- */
+  /* Só saem deste aparelho: nome, chapa, função, foto, bloco/quarto e cartão. */
+  function alBackup(d){
+    if (!d || !Array.isArray(d.alojamentos) || !Array.isArray(d.colaboradores)) throw new Error('arquivo');
+    var aloj = (alEl('aloj').value.trim() || d.alojamentoNome || 'Alojamento').slice(0, 80);
+    var cad = {}; d.colaboradores.forEach(function(c){ if (c && c.chapa) cad[c.chapa] = c; });
+    var novos = [], semCartao = 0;
+    var lista = d.alojamentos.filter(function(a){ return a && a.nome; }).map(function(a){
+      var c = cad[a.chapa] || {};
+      var x = { nome: String(a.nome).trim().slice(0, 80), chapa: String(a.chapa || ''), funcao: String(a.funcao || c.funcao || ''),
+        alojamento: aloj, quarto: String(a.bloco || '') + (a.quarto || ''), cartao: !!(a.cartao || c.cartao || c.cartaoRecebido), numero: null, orig: c.foto };
+      if (!x.cartao) {
+        semCartao++;
+        var antigo = alColabs.filter(function(y){ return (y.chapa && y.chapa === x.chapa) || semAcento(y.nome) === semAcento(x.nome); })[0];
+        if (alEl('gerar').checked && !(antigo && antigo.numero)) x.numero = alTicket(x.nome, novos);
+      }
+      return x;
+    });
+    if (!lista.length) throw new Error('arquivo');
+    if (!confirm('Importar ' + lista.length + ' alojados de "' + aloj + '"? ' + semCartao + ' sem cartão, ' + novos.length + ' ticket(s) novos.')) return;
+    var fora = [], p = novos.length ? salvarTickets(novos, true) : Promise.resolve();
+    lista.forEach(function(x, i){
+      if (i % 30) return;
+      p = p.then(function(){
+        var lote = lista.slice(i, i + 30);
+        alAviso('Importando ' + (i + lote.length) + ' de ' + lista.length + '…');
+        return Promise.all(lote.map(function(y){
+          return (y.orig ? alReduzir(y.orig).catch(function(){ return null; }) : Promise.resolve(null)).then(function(f){ y.foto = f; delete y.orig; });
+        })).then(function(){ return rpc('alim_adm_sincronizar', { p_token: token, p_lista: lote }); })
+          .then(function(r){ fora = fora.concat(r); });
+      });
+    });
+    return p.then(function(){ return adm('alim_adm_saidas', { p_alojamento: aloj, p_chapas: lista.map(function(x){ return x.chapa; }) }); })
+      .then(function(sairam){
+        alAviso('Importação concluída: ' + (lista.length - fora.length) + ' colaborador(es), ' + sairam + ' marcado(s) como SAIU.' + (fora.length ? ' Homônimos não importados: ' + fora.join(', ') : ''));
+        alojCarregar();
+      });
+  }
+  alEl('backup').addEventListener('change', function(){
+    var inp = this, f = inp.files[0]; if (!f) return;
+    if (!alCarregado) { alAviso('Aguarde a lista carregar e escolha o arquivo de novo.'); inp.value = ''; return; }
+    f.text().then(function(t){ return alBackup(JSON.parse(t)); })
+      .catch(function(){ alAviso('Não foi possível importar. Confira o arquivo, a internet e se o integracao.sql foi rodado.'); })
+      .then(function(){ inp.value = ''; });
   });
 
   /* ---------- App instalável e funcionamento sem internet ---------- */
