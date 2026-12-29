@@ -416,6 +416,8 @@ body{
   #lista .cartao .vinc{grid-column:2/-1;grid-template-columns:minmax(0,1fr) 120px 120px}
   #lista .cartao .vinc input{grid-column:auto}
 }
+#pn-aloj textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c9c9d6;border-radius:10px}
+#pn-aloj .lado{flex-wrap:wrap;align-items:center}
 </style>
 </head>
 <body>
@@ -539,6 +541,7 @@ body{
       <button type="button" role="tab" id="aba-novo" aria-controls="pn-novo">Novo</button>
       <button type="button" role="tab" id="aba-minutas" aria-controls="pn-minutas">Minutas</button>
       <button type="button" role="tab" id="aba-apagados" aria-controls="pn-apagados">Apagados</button>
+      <button type="button" role="tab" id="aba-aloj" aria-controls="pn-aloj">Alojamento</button>
     </div>
   </header>
 
@@ -731,6 +734,20 @@ body{
       </div>
       <button type="button" class="btn btn-adm" id="rs-colocar">Colocar ticket na lista</button>
     </div>
+  </div>
+
+  <div class="painel" id="pn-aloj" role="tabpanel" aria-labelledby="aba-aloj">
+    <div class="bloco">
+      <h2>Colaboradores do alojamento</h2>
+      <div class="campo"><label for="al-aloj">Alojamento</label><input id="al-aloj" type="text" maxlength="80" list="al-nomes" placeholder="Ex.: Av. Sete de Setembro"><datalist id="al-nomes"></datalist></div>
+      <div class="campo"><label for="al-texto">Cole da planilha, ou digite um por linha: Nome; Quarto</label><textarea id="al-texto" rows="5" placeholder="João da Silva; A15"></textarea></div>
+      <div class="campo"><label for="al-arq">Ou escolha um arquivo CSV</label><input id="al-arq" type="file" accept=".csv,.txt"></div>
+      <label class="chk"><input type="checkbox" id="al-novato"> São novatos (gerar ticket para quem não tem)</label>
+      <button type="button" class="btn btn-adm" id="al-importar">Adicionar colaboradores</button>
+      <p class="dica ct-msg" id="al-msg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="bloco"><div class="campo"><label for="al-busca">Buscar por nome, quarto ou alojamento</label><input id="al-busca" type="search" autocomplete="off"></div></div>
+    <div class="lista" id="al-lista"></div>
   </div>
 
   <div class="modal" id="modal-ticket" role="dialog" aria-modal="true" aria-label="Ticket">
@@ -1041,7 +1058,7 @@ body{
   var token = '', trocando = null;
 
   /* ---------- Abas do ADM ---------- */
-  var ABAS = ['refeicoes', 'tickets', 'novo', 'minutas', 'apagados'];
+  var ABAS = ['refeicoes', 'tickets', 'novo', 'minutas', 'apagados', 'aloj'];
   function abrirAba(nome){
     ABAS.forEach(function(a){
       var b = document.getElementById('aba-' + a), on = a === nome;
@@ -1049,6 +1066,7 @@ body{
       document.getElementById('pn-' + a).hidden = !on;
     });
     telaAdm.scrollTop = 0;
+    if (nome === 'aloj') alojCarregar();
   }
   ABAS.forEach(function(a, i){
     var b = document.getElementById('aba-' + a);
@@ -2356,6 +2374,7 @@ body{
     /* alguém digitando um nome: redesenha depois, para não apagar o que foi escrito */
     if (st !== sigTk && !listaEl.querySelector('.vinc:not(.salvando)')) { sigTk = st; renderLista(); renderLixeira(); }
     renderContab();
+    if (!document.getElementById('pn-aloj').hidden) alojCarregar();
   }
   function puxarAdm(){
     if (!token) return Promise.resolve();
@@ -2456,6 +2475,141 @@ body{
   renderLista(); renderContab(); renderResumoVigia();
   enviarPendentes();
   if (codigoPosto) baixarLista().catch(function(){});
+
+  /* ---------- Colaboradores do alojamento ---------- */
+  var alColabs = [], alHoje = [];
+  function alEl(id){ return document.getElementById('al-' + id); }
+  function alAviso(t){ alEl('msg').textContent = t; }
+  function alErro(){ alAviso('Não foi possível salvar. Verifique a internet e tente de novo.'); renderAloj(); }
+  function alojCarregar(){
+    if (!token) return;
+    rpc('alim_adm_colabs', { p_token: token }).then(function(d){
+      alColabs = d.colabs; alHoje = d.hoje; renderAloj();
+    }).catch(function(e){
+      if (e.message === 'sessao') sessaoVencida();
+      else alAviso(e.rede ? 'Sem conexão.' : 'Falta rodar o arquivo alojamento.sql no Supabase.');
+    });
+  }
+  function ticketNovato(nome, numero){
+    return { numero: numero, nome: nome, tipo: 'novato', cafe: 1, almoco: 1, janta: 1, ilimitado: true, criado: Date.now() };
+  }
+  /* Usa o ticket novato que já existe com o mesmo nome; senão, um número novo */
+  function alTicket(nome, novos){
+    var usados = alColabs.map(function(c){ return c.numero; });
+    var ja = tickets.filter(function(t){ return t.tipo === 'novato' && semAcento(t.nome) === semAcento(nome) && usados.indexOf(t.numero) < 0; });
+    if (ja.length === 1) return ja[0].numero;
+    var n = novoNumero(novos.map(function(t){ return t.numero; }));
+    if (n) novos.push(ticketNovato(nome, n));
+    return n;
+  }
+  function alGravar(colabs, novos){
+    var p = novos.length ? salvarTickets(novos, true) : Promise.resolve();
+    return p.then(function(){ return adm('alim_adm_colab_salvar', { p_lista: colabs }); }).then(alojCarregar);
+  }
+  function alImportar(){
+    var padrao = alEl('aloj').value.trim(), cols = { nome: 0, quarto: 1, aloj: 2, sit: 3 };
+    var linhas = alEl('texto').value.split(/\r?\n/).filter(function(l){ return l.trim(); });
+    if (!linhas.length) { alAviso('Cole ou digite os colaboradores.'); return; }
+    function partir(l){ return l.split(l.indexOf('\t') > -1 ? '\t' : l.indexOf(';') > -1 ? ';' : ',').map(function(v){ return v.trim().replace(/^"|"$/g, ''); }); }
+    var cab = partir(linhas[0]).map(semAcento);
+    function achar(re){ for (var i = 0; i < cab.length; i++) if (re.test(cab[i])) return i; return -1; }
+    if (achar(/^(nome|colaborador)/) > -1) {
+      cols = { nome: achar(/^(nome|colaborador)/), quarto: achar(/quarto|apto|leito/), aloj: achar(/alojamento/), sit: achar(/situacao|status/) };
+      linhas.shift();
+    }
+    var lista = [], novos = [], vistos = {}, semAloj = 0;
+    linhas.forEach(function(l){
+      var v = partir(l), nome = (v[cols.nome] || '').slice(0, 80), aloj = (v[cols.aloj] || padrao).slice(0, 80);
+      if (!nome) return;
+      if (!aloj) { semAloj++; return; }
+      var k = semAcento(nome + '|' + aloj);
+      if (vistos[k]) return;
+      vistos[k] = true;
+      var c = { nome: nome, alojamento: aloj, quarto: (v[cols.quarto] || '').toUpperCase().slice(0, 20), numero: null };
+      var antigo = alColabs.filter(function(x){ return semAcento(x.nome + '|' + x.alojamento) === k; })[0];
+      var novato = v[cols.sit] ? /novato/.test(semAcento(v[cols.sit])) : alEl('novato').checked;
+      if (novato && !(antigo && antigo.numero)) c.numero = alTicket(nome, novos);
+      lista.push(c);
+    });
+    if (semAloj) { alAviso('Preencha o campo Alojamento: ' + semAloj + ' linha(s) estão sem ele.'); return; }
+    alAviso('Salvando…');
+    alGravar(lista, novos).then(function(){
+      alEl('texto').value = ''; alAviso(lista.length + ' colaborador(es) salvos, ' + novos.length + ' ticket(s) novos.');
+    }).catch(alErro);
+  }
+  function alBotao(box, txt, cls, fn){
+    var b = el('button', 'btn ' + cls, txt); b.type = 'button';
+    b.addEventListener('click', function(){ b.disabled = true; alAviso(''); fn(); });
+    box.appendChild(b);
+  }
+  function alCartao(c){
+    var card = el('div', 'bloco');
+    card.appendChild(el('h2', '', (c.quarto ? c.quarto + ' · ' : '') + c.nome));
+    var t = tickets.filter(function(x){ return x.numero === c.numero; })[0];
+    card.appendChild(el('p', 'dica', c.alojamento + ' · ' + (!t ? 'Sem ticket' : TIPOS[t.tipo] ? TIPOS[t.tipo].nome + ' · ' + fmt(t.numero) + (t.bloqueado ? ' · Bloqueado' : '') : fmt(t.numero))));
+    var ac = el('div', 'lado');
+    if (!t) alBotao(ac, 'Gerar ticket novato', 'btn-adm', function(){
+      var novos = [], n = alTicket(c.nome, novos);
+      alGravar([{ nome: c.nome, alojamento: c.alojamento, quarto: c.quarto, numero: n }], novos).catch(alErro);
+    });
+    else {
+      ORDEM.forEach(function(r){
+        var feitos = alHoje.filter(function(g){ return g.numero === t.numero && g.ref === r; });
+        var lin = el('div', 'lado'), lab = el('label', 'chk'), ck = document.createElement('input');
+        ck.type = 'checkbox'; ck.checked = t[r] > 0;
+        ck.addEventListener('change', function(){
+          var n = {}; for (var k in t) n[k] = t[k];
+          n[r] = ck.checked ? 1 : 0; ck.disabled = true;
+          atualizar(n).then(alojCarregar).catch(alErro);
+        });
+        lab.appendChild(ck); lab.appendChild(document.createTextNode(REFS[r] + (feitos.length ? ' · ' + feitos.length + ' hoje' : '')));
+        lin.appendChild(lab);
+        if (t[r] > 0) alBotao(lin, 'Lançar hoje', 'btn-sec', function(){
+          rpc('alim_registrar', { p_id: 'adm-' + Date.now().toString(36), p_numero: t.numero, p_ref: r, p_vigia: 'ADM', p_disp: 'adm' }).then(function(v){
+            if (!v.ok) alAviso({ esgotado: 'Essa refeição já foi usada.', bloqueado: 'Ticket bloqueado.', domingo: 'Noturno não recebe aos domingos.' }[v.motivo] || 'Não foi possível lançar.');
+            return puxarAdm().then(alojCarregar);
+          }).catch(alErro);
+        });
+        if (feitos.length) alBotao(lin, 'Tirar de hoje', 'btn-sec', function(){
+          adm('alim_adm_desmarcar', { p_id: feitos[feitos.length - 1].id }).then(alojCarregar).catch(alErro);
+        });
+        card.appendChild(lin);
+      });
+      alBotao(ac, t.bloqueado ? 'Reativar ticket' : 'Recebeu o cartão (bloquear)', 'btn-sec', function(){ bloquear([t.numero], !t.bloqueado).then(alojCarregar).catch(alErro); });
+      var qr = el('button', 'btn btn-sec', 'Ver QR'); qr.type = 'button';
+      qr.addEventListener('click', function(){ mostrarTicket(t); });
+      ac.appendChild(qr);
+    }
+    alBotao(ac, 'Remover', 'btn-perigo', function(){
+      if (!confirm('Remover ' + c.nome + ' do alojamento?' + (t ? ' O ticket também será apagado.' : ''))) { renderAloj(); return; }
+      (t ? remover(t.numero) : Promise.resolve()).then(function(){ return adm('alim_adm_colab_apagar', { p_id: c.id }); }).then(alojCarregar).catch(alErro);
+    });
+    card.appendChild(ac);
+    return card;
+  }
+  function renderAloj(){
+    var q = semAcento(alEl('busca').value).trim(), box = alEl('lista'), nomes = {};
+    alEl('nomes').textContent = '';
+    alColabs.forEach(function(c){
+      if (nomes[c.alojamento]) return;
+      nomes[c.alojamento] = true;
+      var o = document.createElement('option'); o.value = c.alojamento; alEl('nomes').appendChild(o);
+    });
+    box.textContent = '';
+    var l = alColabs.filter(function(c){ return semAcento([c.nome, c.quarto, c.alojamento].join(' ')).indexOf(q) > -1; });
+    l.slice(0, 60).forEach(function(c){ box.appendChild(alCartao(c)); });
+    if (l.length > 60) box.appendChild(el('p', 'dica', 'Mostrando 60 de ' + l.length + '. Use a busca.'));
+    if (!l.length) box.appendChild(el('p', 'dica', 'Nenhum colaborador.'));
+  }
+  alEl('importar').addEventListener('click', alImportar);
+  alEl('busca').addEventListener('input', renderAloj);
+  alEl('arq').addEventListener('change', function(){
+    var f = this.files[0]; if (!f) return;
+    f.arrayBuffer().then(function(b){
+      var t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { t = new TextDecoder('windows-1252').decode(b); }
+      alEl('texto').value = t.replace(/^\ufeff/, '');
+    });
+  });
 
   /* ---------- App instalável e funcionamento sem internet ---------- */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
