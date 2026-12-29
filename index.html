@@ -2593,7 +2593,7 @@ body{
     rpc('alim_adm_colabs', { p_token: token }).then(function(d){
       alColabs = d.colabs; alHoje = d.hoje; alCarregado = true;
       var falta = alColabs.filter(function(c){ return c.fv && !alCache[c.fv]; });
-      function aplicar(){ alColabs.forEach(function(c){ c.foto = alCache[c.fv] || null; }); renderAloj(); }
+      function aplicar(){ alColabs.forEach(function(c){ if (c.fv !== undefined) c.foto = alCache[c.fv] || null; }); renderAloj(); }
       aplicar();
       var p = Promise.resolve();
       for (var i = 0; i < falta.length; i += 60) (function(lote){
