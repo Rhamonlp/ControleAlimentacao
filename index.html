@@ -1390,7 +1390,7 @@ body{
   };
   var REFS = { cafe: 'Café', almoco: 'Almoço', janta: 'Janta' };
   var ORDEM = ['cafe','almoco','janta'];
-  var tickets = [], sel = {}, visiveis = [];
+  var tickets = [], sel = {}, visiveis = [], edRasc = {};
   var fTicket = document.getElementById('form-ticket');
   var inNome = document.getElementById('tk-nome');
   var selTipo = document.getElementById('tk-tipo');
@@ -2549,7 +2549,7 @@ body{
   if (codigoPosto) baixarLista().catch(function(){});
 
   /* ---------- Editar as refeições de um ticket ---------- */
-  var edRasc = {};
+  
   function edSelect(txt, opcoes, valor, mudar){
     var l = el('label', 'ed-lin'), sel = document.createElement('select');
     l.appendChild(el('span', '', txt));
