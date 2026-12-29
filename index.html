@@ -424,6 +424,22 @@ body{
 .al-sug .btn{display:flex;gap:10px;align-items:center;justify-content:flex-start;text-align:left}
 .vinc{flex-wrap:wrap}
 .v-foto{display:block;width:160px;height:160px;margin:8px auto;border-radius:14px;object-fit:cover}
+#tela-adm .abas{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px}
+#tela-adm .abas #aba-minutas,#tela-adm .abas #aba-apagados{display:none}
+#tela-adm .abas.tudo #aba-minutas,#tela-adm .abas.tudo #aba-apagados,#tela-adm .abas [aria-selected=true]{display:block}
+#tela-adm .bloco{border-color:#e3e3ec;box-shadow:0 1px 3px rgba(20,20,60,.06)}
+#tela-adm details.mais>summary{cursor:pointer;padding:12px 14px;font-weight:600;color:var(--navy);background:#fff;border:1px solid #e3e3ec;border-radius:12px}
+#tela-adm details.mais[open]>summary{margin-bottom:8px}
+#tela-adm .al-item{display:block;padding:10px 12px}
+#tela-adm .al-item>summary{display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none}
+#tela-adm .al-item>*+*{margin-top:10px}
+.al-txt{display:grid;flex:1;min-width:0}.al-txt small{color:#5a5a6a}
+.al-sem{width:52px;height:52px;flex:none;border-radius:10px;background:#ececf5;display:grid;place-items:center;font-weight:700}
+.al-selo{font-size:.75rem;font-weight:700;padding:4px 8px;border-radius:99px;background:#fdf0d5;color:#7a4b00}
+.al-selo.ok{background:#e0f3ea;color:#0f6b4b}
+#tela-adm .al-ref{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#tela-adm .al-ref .chk{flex:1;min-width:110px}
+#tela-adm .al-ref .btn{width:auto;flex:none;min-height:40px;font-size:.88rem}
 </style>
 </head>
 <body>
@@ -543,11 +559,12 @@ body{
     </div>
     <div class="abas" role="tablist" aria-label="Áreas do ADM">
       <button type="button" role="tab" id="aba-refeicoes" aria-controls="pn-refeicoes">Refeições</button>
+      <button type="button" role="tab" id="aba-aloj" aria-controls="pn-aloj">Alojamento</button>
       <button type="button" role="tab" id="aba-tickets" aria-controls="pn-tickets">Tickets</button>
       <button type="button" role="tab" id="aba-novo" aria-controls="pn-novo">Novo</button>
       <button type="button" role="tab" id="aba-minutas" aria-controls="pn-minutas">Minutas</button>
       <button type="button" role="tab" id="aba-apagados" aria-controls="pn-apagados">Apagados</button>
-      <button type="button" role="tab" id="aba-aloj" aria-controls="pn-aloj">Alojamento</button>
+      <button type="button" id="aba-mais" aria-expanded="false">Mais ▾</button>
     </div>
   </header>
 
@@ -580,7 +597,7 @@ body{
         <label for="busca">Buscar por número ou colaborador</label>
         <input id="busca" type="search" autocomplete="off" placeholder="Ex.: 7949 ou Silva">
       </div>
-      <div class="filtros">
+      <details class="mais"><summary>Filtros</summary><div class="filtros">
         <div class="campo">
           <label for="filtro-tipo">Tipo</label>
           <select id="filtro-tipo"><option value="">Todos os tipos</option></select>
@@ -601,7 +618,7 @@ body{
             <option value="b">Só bloqueados</option>
           </select>
         </div>
-      </div>
+      </div></details>
       <p class="armaz" id="armaz"></p>
     </div>
     <div class="selbar">
@@ -616,23 +633,21 @@ body{
     </div>
     <div class="lista" id="lista"></div>
     <button type="button" class="btn btn-sec" id="lista-mais" hidden>Mostrar mais</button>
-    <div class="bloco">
-      <h2>Todos os tickets</h2>
+    <details class="mais"><summary>Todos os tickets</summary><div class="bloco">
       <div class="lado">
         <button type="button" class="btn btn-sec" id="tk-copia">Baixar cópia dos tickets</button>
         <button type="button" class="btn btn-perigo" id="tk-apagar" disabled>Apagar todos os tickets</button>
       </div>
       <p class="dica ct-msg" id="tk-apagar-msg" role="status" aria-live="polite"></p>
       <button type="button" class="btn btn-sec" id="tk-desfazer" hidden>Desfazer</button>
-    </div>
-    <div class="bloco">
-      <h2>Acesso dos vigias</h2>
+    </div></details>
+    <details class="mais"><summary>Acesso dos vigias</summary><div class="bloco">
       <p class="dica">O vigia digita este código uma vez em cada celular para baixar a lista de tickets.</p>
       <p class="codigo-posto" id="cp-codigo">—</p>
       <button type="button" class="btn btn-sec" id="cp-novo">Gerar novo código</button>
       <p class="dica">Gere um novo se um celular for perdido. Todos os vigias vão precisar digitar o novo código.</p>
       <p class="dica ct-msg" id="cp-msg" role="status" aria-live="polite"></p>
-    </div>
+    </div></details>
   </div>
 
   <div class="painel estreito" id="pn-novo" role="tabpanel" aria-labelledby="aba-novo">
@@ -744,19 +759,23 @@ body{
 
   <div class="painel" id="pn-aloj" role="tabpanel" aria-labelledby="aba-aloj">
     <div class="bloco">
-      <h2>Colaboradores do alojamento</h2>
-      <div class="campo"><label for="al-backup">Importar do sistema do alojamento (arquivo de backup .json)</label><input id="al-backup" type="file" accept=".json"></div>
+      <h2 id="al-total">Alojamento</h2>
+      <div class="campo"><input id="al-busca" type="search" autocomplete="off" aria-label="Buscar" placeholder="Buscar nome, quarto ou chapa"></div>
+      <div class="campo"><select id="al-filtro" aria-label="Mostrar"><option value="">Todos</option><option value="cartao">Sem cartão</option><option value="ticket">Sem ticket</option><option value="saiu">Saíram</option></select></div>
+    </div>
+    <p class="dica ct-msg" id="al-msg" role="status" aria-live="polite"></p>
+    <div class="lista" id="al-lista"></div>
+    <details class="mais"><summary>Importar do alojamento</summary><div class="bloco"><div class="campo"><label for="al-backup">Importar do sistema do alojamento (arquivo de backup .json)</label><input id="al-backup" type="file" accept=".json"></div>
       <label class="chk"><input type="checkbox" id="al-gerar"> Gerar ticket de novato para quem está sem cartão</label>
-      <div class="campo"><label for="al-aloj">Alojamento</label><input id="al-aloj" type="text" maxlength="80" list="al-nomes" placeholder="Ex.: Av. Sete de Setembro"><datalist id="al-nomes"></datalist></div>
+      </div></details>
+    <details class="mais"><summary>Adicionar manualmente</summary><div class="bloco"><div class="campo"><label for="al-aloj">Alojamento</label><input id="al-aloj" type="text" maxlength="80" list="al-nomes" placeholder="Ex.: Av. Sete de Setembro"><datalist id="al-nomes"></datalist></div>
       <div class="campo"><label for="al-texto">Cole da planilha, ou digite um por linha: Nome; Quarto</label><textarea id="al-texto" rows="5" placeholder="João da Silva; A15"></textarea></div>
       <div class="campo"><label for="al-arq">Ou escolha um arquivo CSV</label><input id="al-arq" type="file" accept=".csv,.txt"></div>
       <label class="chk"><input type="checkbox" id="al-novato"> São novatos (gerar ticket para quem não tem)</label>
       <button type="button" class="btn btn-adm" id="al-importar">Adicionar colaboradores</button>
-      <div class="campo"><label for="al-fotos">Fotos (o nome do arquivo é o nome do colaborador)</label><input id="al-fotos" type="file" accept="image/*" multiple></div>
-      <p class="dica ct-msg" id="al-msg" role="status" aria-live="polite"></p>
-    </div>
-    <div class="bloco"><div class="campo"><label for="al-busca">Buscar por nome, quarto ou alojamento</label><input id="al-busca" type="search" autocomplete="off"></div></div>
-    <div class="lista" id="al-lista"></div>
+      </div></details>
+    <details class="mais"><summary>Enviar fotos</summary><div class="bloco"><div class="campo"><label for="al-fotos">Fotos (o nome do arquivo é o nome do colaborador)</label><input id="al-fotos" type="file" accept="image/*" multiple></div>
+      </div></details>
   </div>
 
   <div class="modal" id="modal-ticket" role="dialog" aria-modal="true" aria-label="Ticket">
@@ -2521,7 +2540,7 @@ body{
   if (codigoPosto) baixarLista().catch(function(){});
 
   /* ---------- Colaboradores do alojamento ---------- */
-  var alColabs = [], alHoje = [], alCarregado = false, alCache = {};
+  var alColabs = [], alHoje = [], alCarregado = false, alCache = {}, alAbertos = {};
   function alEl(id){ return document.getElementById('al-' + id); }
   function alAviso(t){ alEl('msg').textContent = t; }
   function alErro(){ alAviso('Não foi possível salvar. Verifique a internet e tente de novo.'); renderAloj(); }
@@ -2596,19 +2615,25 @@ body{
     box.appendChild(b);
   }
   function alCartao(c){
-    var card = el('div', 'bloco');
-    card.appendChild(el('h2', '', (c.quarto ? c.quarto + ' · ' : '') + c.nome));
-    if (c.foto) card.appendChild(alImg(c.foto, 72));
+    var card = el('details', 'bloco al-item'), cab = el('summary'), txt = el('span', 'al-txt');
+    var t = tickets.filter(function(x){ return x.numero === c.numero && semAcento(x.nome) === semAcento(c.nome); })[0];
+    card.open = !!alAbertos[c.id];
+    card.addEventListener('toggle', function(){ alAbertos[c.id] = card.open; });
+    cab.appendChild(c.foto ? alImg(c.foto, 52) : el('span', 'al-sem', c.nome.charAt(0)));
+    txt.appendChild(el('b', '', c.nome));
+    txt.appendChild(el('small', '', [c.quarto, c.funcao].filter(Boolean).join(' · ')));
+    cab.appendChild(txt);
+    var st = !t ? 'Sem ticket' : t.bloqueado ? 'Bloqueado' : c.cartao && t.tipo === 'novato' ? 'Revisar' : 'Ativo';
+    cab.appendChild(el('span', 'al-selo' + (st === 'Ativo' ? ' ok' : ''), st));
+    card.appendChild(cab);
+    card.appendChild(el('p', 'dica', [c.alojamento, c.chapa && 'Chapa ' + c.chapa, c.chapa && (c.cartao ? 'Com cartão' : 'Sem cartão'), t && 'Ticket ' + fmt(t.numero)].filter(Boolean).join(' · ')));
+    if (st === 'Revisar') card.appendChild(el('p', 'erro', 'Já recebeu o cartão: confira se o ticket deve ser bloqueado.'));
+    var ac = el('div', 'lado');
     var fa = document.createElement('input'); fa.type = 'file'; fa.accept = 'image/*'; fa.hidden = true;
     fa.addEventListener('change', function(){ if (fa.files[0]) alFoto(c, fa.files[0]).then(alojCarregar).catch(alErroFoto); });
     var fb = el('button', 'btn btn-sec', c.foto ? 'Trocar foto' : 'Adicionar foto'); fb.type = 'button';
     fb.addEventListener('click', function(){ fa.click(); });
-    card.appendChild(fb); card.appendChild(fa);
-    var t = tickets.filter(function(x){ return x.numero === c.numero && semAcento(x.nome) === semAcento(c.nome); })[0];
-    if (c.chapa) card.appendChild(el('p', 'dica', 'Chapa ' + c.chapa + ' · ' + c.funcao + (c.cartao ? ' · Cartão ✓' : ' · Sem cartão')));
-    if (c.cartao && t && t.tipo === 'novato' && !t.bloqueado) card.appendChild(el('p', 'erro', 'Já recebeu o cartão: confira se o ticket deve ser bloqueado.'));
-    card.appendChild(el('p', 'dica', c.alojamento + ' · ' + (!t ? 'Sem ticket' : TIPOS[t.tipo] ? TIPOS[t.tipo].nome + ' · ' + fmt(t.numero) + (t.bloqueado ? ' · Bloqueado' : '') : fmt(t.numero))));
-    var ac = el('div', 'lado');
+    ac.appendChild(fb); ac.appendChild(fa);
     if (!t) alBotao(ac, 'Gerar ticket novato', 'btn-adm', function(){
       var novos = [], n = alTicket(c.nome, novos);
       alGravar([{ nome: c.nome, alojamento: c.alojamento, quarto: c.quarto, numero: n }], novos).catch(alErro);
@@ -2616,7 +2641,7 @@ body{
     else {
       ORDEM.forEach(function(r){
         var feitos = alHoje.filter(function(g){ return g.numero === t.numero && g.ref === r; });
-        var lin = el('div', 'lado'), lab = el('label', 'chk'), ck = document.createElement('input');
+        var lin = el('div', 'al-ref'), lab = el('label', 'chk'), ck = document.createElement('input');
         ck.type = 'checkbox'; ck.checked = t[r] > 0;
         ck.addEventListener('change', function(){
           var n = {}; for (var k in t) n[k] = t[k];
@@ -2657,13 +2682,22 @@ body{
       var o = document.createElement('option'); o.value = c.alojamento; alEl('nomes').appendChild(o);
     });
     box.textContent = '';
-    var l = alColabs.filter(function(c){ return semAcento([c.nome, c.quarto, c.alojamento].join(' ')).indexOf(q) > -1; });
+    var l = alColabs.filter(function(c){ var f = alEl('filtro').value;
+      if (f === 'cartao' && c.cartao !== false) return false;
+      if (f === 'ticket' && tickets.some(function(x){ return x.numero === c.numero && semAcento(x.nome) === semAcento(c.nome); })) return false;
+      if (f === 'saiu' && c.quarto !== 'SAIU') return false;
+      return semAcento([c.nome, c.quarto, c.alojamento, c.chapa].join(' ')).indexOf(q) > -1; });
+    alEl('total').textContent = 'Alojamento · ' + l.length + ' colaborador(es)';
     l.slice(0, 60).forEach(function(c){ box.appendChild(alCartao(c)); });
     if (l.length > 60) box.appendChild(el('p', 'dica', 'Mostrando 60 de ' + l.length + '. Use a busca.'));
     if (!l.length) box.appendChild(el('p', 'dica', 'Nenhum colaborador.'));
   }
   alEl('importar').addEventListener('click', alImportar);
   alEl('busca').addEventListener('input', renderAloj);
+  alEl('filtro').addEventListener('change', renderAloj);
+  document.getElementById('aba-mais').addEventListener('click', function(){
+    this.setAttribute('aria-expanded', String(this.parentNode.classList.toggle('tudo')));
+  });
   alEl('arq').addEventListener('change', function(){
     var f = this.files[0]; if (!f) return;
     f.arrayBuffer().then(function(b){
