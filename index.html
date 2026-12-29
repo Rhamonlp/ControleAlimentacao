@@ -440,6 +440,9 @@ body{
 #tela-adm .al-ref{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #tela-adm .al-ref .chk{flex:1;min-width:110px}
 #tela-adm .al-ref .btn{width:auto;flex:none;min-height:40px;font-size:.88rem}
+.ed{display:grid;gap:8px;border-top:1px solid #e3e3ec;padding-top:10px}
+.ed-lin{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+.ed-lin select{min-height:42px;width:60%;border:1px solid #8d8da3;border-radius:10px;background:#fff;color:#1a1a1a;font:inherit}
 </style>
 </head>
 <body>
@@ -1679,6 +1682,12 @@ body{
         bex.dataset.c = '1'; bex.textContent = 'Confirmar?';
         setTimeout(function(){ if (bex.isConnected) { delete bex.dataset.c; bex.textContent = 'Excluir'; } }, 3000);
       });
+      var bed = el('button', 'btn btn-sec', 'Editar refeições'); bed.type = 'button';
+      bed.addEventListener('click', function(){
+        edRasc[t.numero] = { cafe: t.cafe, almoco: t.almoco, janta: t.janta, ilimitado: !!t.ilimitado }; renderLista();
+      });
+      ac.appendChild(bed);
+      if (edRasc[t.numero]) c.appendChild(edRefeicoes(t, renderLista));
       var bvi = el('button', 'btn btn-sec', t.nome ? 'Editar nome' : 'Vincular'); bvi.type = 'button';
       bvi.addEventListener('click', function(){
         var box = el('div', 'vinc');
@@ -2539,6 +2548,41 @@ body{
   enviarPendentes();
   if (codigoPosto) baixarLista().catch(function(){});
 
+  /* ---------- Editar as refeições de um ticket ---------- */
+  var edRasc = {};
+  function edSelect(txt, opcoes, valor, mudar){
+    var l = el('label', 'ed-lin'), sel = document.createElement('select');
+    l.appendChild(el('span', '', txt));
+    opcoes.forEach(function(o){ var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+    sel.value = String(valor);
+    sel.addEventListener('change', function(){ mudar(sel.value); });
+    l.appendChild(sel); return l;
+  }
+  /* O rascunho fica guardado para a atualização ao vivo não apagar o que está sendo editado */
+  function edRefeicoes(t, redesenhar){
+    var box = el('div', 'ed'), d = edRasc[t.numero] || { cafe: t.cafe, almoco: t.almoco, janta: t.janta, ilimitado: !!t.ilimitado };
+    function guardar(k, v){ d[k] = v; edRasc[t.numero] = d; }
+    box.appendChild(edSelect('A quantidade vale', [['1', 'Por dia (renova)'], ['0', 'No total (não renova)']], d.ilimitado ? 1 : 0,
+      function(v){ guardar('ilimitado', v === '1'); }));
+    ORDEM.forEach(function(r){
+      var op = [[0, 'Bloqueado']];
+      for (var i = 1; i <= 30; i++) op.push([i, i === 1 ? '1 refeição' : i + ' refeições']);
+      box.appendChild(edSelect(REFS[r], op, d[r], function(v){ guardar(r, Number(v)); }));
+    });
+    var erro = el('p', 'erro'), ok = el('button', 'btn btn-adm', 'Salvar alterações'), can = el('button', 'btn btn-sec', 'Cancelar');
+    ok.type = can.type = 'button';
+    ok.addEventListener('click', function(){
+      var n = {}; for (var k in t) n[k] = t[k];
+      ORDEM.concat('ilimitado').forEach(function(k){ n[k] = d[k]; });
+      ok.disabled = true; erro.textContent = '';
+      atualizar(n).then(function(){ delete edRasc[t.numero]; redesenhar(); })
+        .catch(function(){ ok.disabled = false; erro.textContent = 'Não foi possível salvar. Verifique a internet.'; });
+    });
+    can.addEventListener('click', function(){ delete edRasc[t.numero]; redesenhar(); });
+    box.appendChild(erro); box.appendChild(ok); box.appendChild(can);
+    return box;
+  }
+
   /* ---------- Colaboradores do alojamento ---------- */
   var alColabs = [], alHoje = [], alCarregado = false, alCache = {}, alAbertos = {};
   function alEl(id){ return document.getElementById('al-' + id); }
@@ -2641,15 +2685,8 @@ body{
     else {
       ORDEM.forEach(function(r){
         var feitos = alHoje.filter(function(g){ return g.numero === t.numero && g.ref === r; });
-        var lin = el('div', 'al-ref'), lab = el('label', 'chk'), ck = document.createElement('input');
-        ck.type = 'checkbox'; ck.checked = t[r] > 0;
-        ck.addEventListener('change', function(){
-          var n = {}; for (var k in t) n[k] = t[k];
-          n[r] = ck.checked ? 1 : 0; ck.disabled = true;
-          atualizar(n).then(alojCarregar).catch(alErro);
-        });
-        lab.appendChild(ck); lab.appendChild(document.createTextNode(REFS[r] + (feitos.length ? ' · ' + feitos.length + ' hoje' : '')));
-        lin.appendChild(lab);
+        var lin = el('div', 'al-ref');
+        lin.appendChild(el('span', 'chk', REFS[r] + (t[r] > 0 ? '' : ' · bloqueado') + (feitos.length ? ' · ' + feitos.length + ' hoje' : '')));
         if (t[r] > 0) alBotao(lin, 'Lançar hoje', 'btn-sec', function(){
           rpc('alim_registrar', { p_id: 'adm-' + Date.now().toString(36), p_numero: t.numero, p_ref: r, p_vigia: 'ADM', p_disp: 'adm' }).then(function(v){
             if (!v.ok) alAviso({ esgotado: 'Essa refeição já foi usada.', bloqueado: 'Ticket bloqueado.', domingo: 'Noturno não recebe aos domingos.' }[v.motivo] || 'Não foi possível lançar.');
@@ -2661,6 +2698,7 @@ body{
         });
         card.appendChild(lin);
       });
+      card.appendChild(edRefeicoes(t, renderAloj));
       alBotao(ac, t.bloqueado ? 'Reativar ticket' : 'Recebeu o cartão (bloquear)', 'btn-sec', function(){ bloquear([t.numero], !t.bloqueado).then(alojCarregar).catch(alErro); });
       var qr = el('button', 'btn btn-sec', 'Ver QR'); qr.type = 'button';
       qr.addEventListener('click', function(){ mostrarTicket(t); });
