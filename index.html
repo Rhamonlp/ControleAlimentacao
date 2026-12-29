@@ -2460,7 +2460,7 @@ body{
       ctVivo.classList.remove('espera');
     }).catch(function(e){
       if (e.message === 'sessao') { if (tk === token) sessaoVencida(); return; }
-      ctVivo.textContent = 'Sem conexão';
+      ctVivo.textContent = e.message === 'rede' ? 'Sem conexão' : 'Erro: ' + e.message;
       ctVivo.classList.add('espera');
     }).then(function(){ admEmCurso = null; });
     return admEmCurso;
@@ -2603,7 +2603,7 @@ body{
       return p;
     }).catch(function(e){
       if (e.message === 'sessao') sessaoVencida();
-      else alAviso(e.rede ? 'Sem conexão.' : 'Falta rodar o arquivo alojamento.sql no Supabase.');
+      else alAviso(e.message === 'rede' ? 'Sem conexão.' : 'Erro ao carregar o alojamento: ' + e.message);
     });
   }
   function ticketNovato(nome, numero){
@@ -2859,7 +2859,7 @@ body{
     var inp = this, f = inp.files[0]; if (!f) return;
     if (!alCarregado) { alAviso('Aguarde a lista carregar e escolha o arquivo de novo.'); inp.value = ''; return; }
     f.text().then(function(t){ return alBackup(JSON.parse(t)); })
-      .catch(function(){ alAviso('Não foi possível importar. Confira o arquivo, a internet e se o integracao.sql foi rodado.'); })
+      .catch(function(e){ alAviso('Não foi possível importar. Erro: ' + (e.message === 'arquivo' ? 'o arquivo não é o backup do alojamento.' : e.message)); })
       .then(function(){ inp.value = ''; });
   });
 
